@@ -7,6 +7,12 @@ DEFAULT_PROJECTS = {
         "engine": "Aura3D",
         "build_cmd": "./run_fs2.sh"
     },
+    "Aether Falcon: Vanguard": {
+        "repo": "aether-falcon-vanguard",
+        "theme": "#091721;#06b6d4",
+        "engine": "Aura3D + Vector",
+        "build_cmd": "python3 tools/build_release.py --profile thea1200_pl"
+    },
     "Aura3D Engine": {
         "repo": "Aura3D",
         "theme": "#0f172a;#10b981",
@@ -18,12 +24,6 @@ DEFAULT_PROJECTS = {
         "theme": "#111827;#f59e0b",
         "engine": "Vector",
         "build_cmd": "./build_all.sh"
-    },
-    "Gra 2 (Vector)": {
-        "repo": "Vector-Game",
-        "theme": "#1d1b4b;#a855f7",
-        "engine": "Vector",
-        "build_cmd": "./run.sh"
     }
 }
 
