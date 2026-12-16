@@ -1,9 +1,35 @@
-import os, json
+import os, json, re
 
 class UniversalSceneBuilder:
     def __init__(self):
         self.scene_name = "aura3d_techdemo"
         self.objects = []
+
+    def scan_existing_demos(self, project_dir):
+        if not project_dir or not os.path.exists(project_dir):
+            return []
+        found = []
+        for root, _, files in os.walk(project_dir):
+            if ".git" in root or "archive_proto" in root:
+                continue
+            for f in files:
+                low = f.lower()
+                if ("demo" in low or "scene" in low) and low.endswith((".s", ".i", ".json")):
+                    found.append(os.path.relpath(os.path.join(root, f), project_dir))
+        return sorted(found)
+
+    def import_existing_demo(self, full_path):
+        self.objects.clear()
+        self.scene_name = os.path.splitext(os.path.basename(full_path))[0]
+        if full_path.endswith(".json"):
+            data = json.load(open(full_path, "r", encoding="utf-8"))
+            self.objects = data.get("objects", [])
+            return len(self.objects)
+        txt = open(full_path, "r", encoding="utf-8", errors="ignore").read()
+        for idx, m in enumerate(re.finditer(r"dc\.w\s+(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)", txt)):
+            x, y, z = int(m.group(1)), int(m.group(2)), int(m.group(3))
+            self.add_block(f"Obiekt_{idx+1}", "mesh", x, y, z, 1, 2, 0)
+        return len(self.objects)
 
     def add_block(self, label, mesh_type="cube", x=0, y=0, z=400, rot_x=1, rot_y=2, rot_z=0):
         self.objects.append({
