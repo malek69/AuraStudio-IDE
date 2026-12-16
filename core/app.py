@@ -51,7 +51,15 @@ class AuraStudioIDE(QMainWindow):
         self.viewer3d = Viewer3DWidget()
         s3d_layout.addWidget(self.models_list)
         s3d_layout.addWidget(self.viewer3d)
-        tabs.addTab(s3d_tab, "3D Studio (Flota)")
+        tabs.addTab(s3d_tab, "Podglad 3D (Flota)")
+        wb_tab = QWidget()
+        wb_lay = QVBoxLayout(wb_tab)
+        wb_btn = QPushButton("Uruchom i Zaladuj Warsztat Statkow (Port 8766)")
+        wb_btn.clicked.connect(self.launch_workbench)
+        self.wb_view = QWebEngineView()
+        wb_lay.addWidget(wb_btn)
+        wb_lay.addWidget(self.wb_view, 1)
+        tabs.addTab(wb_tab, "Warsztat Statkow (3D/Tex)")
         self.audio_list = QListWidget()
         self.audio_list.itemClicked.connect(self.om_audio_selected)
         tabs.addTab(self.audio_list, "Audio (Betty & SFX)")
@@ -138,6 +146,14 @@ class AuraStudioIDE(QMainWindow):
         if self.current_pdir:
             ok, msg = TimeMachinePatcher(self.current_pdir).undo_last()
             QMessageBox.information(self, "Time Machine", msg)
+    def launch_workbench(self):
+        if not self.current_pdir:
+            return
+        wb_script = os.path.join(self.current_pdir, "tools", "solaris_workbench.py")
+        if os.path.exists(wb_script):
+            subprocess.Popen(["python3", wb_script], cwd=self.current_pdir)
+            self.wb_view.setUrl(QUrl("http://127.0.0.1:8766"))
+
     def import_sh(self):
         items = self.importer.archive_desktop_scripts()
         QMessageBox.information(self, "Skrypty Pulpitu", f"Zaarchiwizowano: {len(items)} skryptow .sh")
