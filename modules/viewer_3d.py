@@ -1,15 +1,56 @@
-import math
+import math, os
 from PySide6.QtWidgets import QWidget
 from PySide6.QtGui import QPainter, QPen, QColor
-from PySide6.QtCore import Qt
+from modules.mesh_loader import MeshLoader
 
 class Viewer3DWidget(QWidget):
     def __init__(self):
         super().__init__()
-        self.setMinimumHeight(320)
+        self.setMinimumHeight(340)
+        self.loader = MeshLoader()
         self.ax = 0.4
         self.ay = 0.6
         self.last_pos = None
+        self.title_text = "Bryla Domyslna (Obracaj myszka)"
         self.verts = [(-1,-1,-1), (1,-1,-1), (1,1,-1), (-1,1,-1),
                       (-1,-1,1), (1,-1,1), (1,1,1), (-1,1,1)]
-        self.edges = [(0,1), (1,2)Âƒ"Ã2’Âƒ2Ã’À¢ƒBÃR’ÂƒRÃb’ÂƒbÃr’ÂƒrÃB’À¢ƒÃB’ÂƒÃR’Âƒ"Ãb’Âƒ2Ãr•Ğ ¢FVbÖ÷W6U&W74WfVçB‡6VÆbÂR“ ¢6VÆbæÆ7E÷÷2ÒRç÷6—F–öâ‚ ¢FVbÖ÷W6TÖ÷fTWfVçB‡6VÆbÂR“ ¢–b6VÆbæÆ7E÷÷3 ¢BÒRç÷6—F–öâ‚’Ò6VÆbæÆ7E÷÷0¢6VÆbæ’³ÒBç‚‚’¢ã¢6VÆbæ‚³ÒBç’‚’¢ã¢6VÆbæÆ7E÷÷2ÒRç÷6—F–öâ‚¢6VÆbçWFFR‚ ¢FVb–çDWfVçB‡6VÆbÂR“ ¢Ò–çFW"‡6VÆb¢æf–ÆÅ&V7B‡6VÆbç&V7B‚’Â6öÆ÷"‚"3“s#"’¢ç6WEVâ…Vâ…6öÆ÷"‚"33†&Fc‚"’Â"’¢rÂ‚Ò6VÆbçv–GF‚‚’ò"Â6VÆbæ†V–v‡B‚’ò ¢G2ÒµĞ¢f÷"‚Â’Â¢–â6VÆbçfW'G3 ¢“Ò’¢ÖF‚æ6÷2‡6VÆbæ‚’Ò¢¢ÖF‚ç6–â‡6VÆbæ‚¢£Ò’¢ÖF‚ç6–â‡6VÆbæ‚’²¢¢ÖF‚æ6÷2‡6VÆbæ‚¢ƒ"Ò‚¢ÖF‚æ6÷2‡6VÆbæ’’²£¢ÖF‚ç6–â‡6VÆbæ’¢£"ÒÓ¢‚²Ó¢‚¢ÖF‚ç6–â‡6VÆbæ’’²£¢ÖF‚æ6÷2‡6VÆbæ’¢bÒ#Cò‡£"²B¢G2æVæB‚†–çB‡r²ƒ"¢b’Â–çB†‚²“¢b’’¢f÷"Â"–â6VÆbæVFvW3 ¢æG&tÆ–æR‡G5¶Õ³ÒÂG5¶Õ³ÒÂG5¶%Õ³ÒÂG5¶%Õ³Ò¢ç6WEVâ…6öÆ÷"‚"3“F6#‚"’¢æG&uFW‡Bƒ"Â#"Â%öFvÆB4B…'¦V6–væ–¢×—7¦¶Â'’ö'&ö6–2’"
+        self.edges = [(0,1), (1,2), (2,3), (3,0),
+                      (4,5), (5,6), (6,7), (7,4),
+                      (0,4), (1,5), (2,6), (3,7)]
+
+    def load_from_file(self, path):
+        v, e = self.loader.load_mesh(path)
+        if v and e:
+            self.verts, self.edges = v, e
+            self.title_text = f"{os.path.basename(path)} (V:{len(v)} E:{len(e)})"
+            self.update()
+
+    def mousePressEvent(self, e):
+        self.last_pos = e.position()
+
+    def mouseMoveEvent(self, e):
+        if self.last_pos:
+            d = e.position() - self.last_pos
+            self.ay += d.x() * 0.01
+            self.ax += d.y() * 0.01
+            self.last_pos = e.position()
+            self.update()
+
+    def paintEvent(self, e):
+        p = QPainter(self)
+        p.fillRect(self.rect(), QColor("#091721"))
+        p.setPen(QPen(QColor("#38bdf8"), 2))
+        w, h = self.width() / 2, self.height() / 2
+        pts = []
+        for x, y, z in self.verts:
+            y1 = y * math.cos(self.ax) - z * math.sin(self.ax)
+            z1 = y * math.sin(self.ax) + z * math.cos(self.ax)
+            x2 = x * math.cos(self.ay) + z1 * math.sin(self.ay)
+            z2 = -1 * x * math.sin(self.ay) + z1 * math.cos(self.ay)
+            f = 240 / (z2 + 4)
+            pts.append((int(w + x2 * f), int(h + y1 * f)))
+        for a, b in self.edges:
+            if a < len(pts) and b < len(pts):
+                p.drawLine(pts[a][0], pts[a][1], pts[b][0], pts[b][1])
+        p.setPen(QColor("#94a3b8"))
+        p.drawText(12, 22, self.title_text)
