@@ -6,6 +6,7 @@ from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWebEngineCore import QWebEngineProfile, QWebEnginePage
 from tools.project_registry import ProjectRegistry
 from core.patcher import TimeMachinePatcher
+from core.web_bridge import WebChatBridge
 from modules.thea1200_deploy import Thea1200Deployer
 from modules.emu_telemetry import EmuTelemetry
 from modules.script_importer import DesktopScriptImporter
@@ -30,6 +31,7 @@ class AuraStudioIDE(QMainWindow):
         self.web = QWebEngineView()
         self.web.setPage(QWebEnginePage(profile, self.web))
         self.web.setUrl(QUrl("https://google.com"))
+        self.bridge = WebChatBridge(self.web, lambda: self.current_pdir, lambda ok, m: QMessageBox.information(self, "AI Bridge", m))
         splitter.addWidget(self.web)
 
         right = QWidget()
@@ -72,7 +74,7 @@ class AuraStudioIDE(QMainWindow):
         ray.addWidget(self.tabs)
 
         btns = QHBoxLayout()
-        for lbl, fn in [("Uruchom Emu", self.run_build), ("THEA1200 USB", self.deploy_usb), ("Cofnij (Git)", self.undo_last), ("Import .sh", self.import_sh)]:
+        for lbl, fn in [("Zastosuj z Czatu", lambda: self.bridge.pull_from_chat()), ("Uruchom Emu", self.run_build), ("THEA1200 USB", self.deploy_usb), ("Cofnij (Git)", self.undo_last), ("Import .sh", self.import_sh)]:
             b = QPushButton(lbl)
             b.clicked.connect(fn)
             btns.addWidget(b)
@@ -129,6 +131,10 @@ class AuraStudioIDE(QMainWindow):
     def import_sh(self):
         items = self.importer.archive_desktop_scripts()
         QMessageBox.information(self, "Import .sh", f"Zaarchiwizowano: {len(items)} skryptow")
+
+    def closeEvent(self, e):
+        self.web.setPage(None)
+        super().closeEvent(e)
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)
