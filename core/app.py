@@ -31,7 +31,7 @@ class AuraStudioIDE(QMainWindow):
         self.web = QWebEngineView()
         self.web.setPage(QWebEnginePage(profile, self.web))
         self.web.setUrl(QUrl("https://google.com"))
-        self.bridge = WebChatBridge(self.web, lambda: self.current_pdir, lambda ok, m: QMessageBox.information(self, "AI Bridge", m))
+        self.bridge = WebChatBridge(self.web, lambda: __import__("os").path.expanduser("~/AuraStudio-IDE"), lambda ok, m: QMessageBox.information(self, "AI Bridge", m))
         splitter.addWidget(self.web)
 
         right = QWidget()
