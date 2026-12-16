@@ -1,4 +1,5 @@
-import os, json
+import os
+import json
 from core.config import StudioConfig
 
 class ProjectRegistry:
@@ -34,11 +35,19 @@ class ProjectRegistry:
 
     def add_project_profile(self, name, folder_path, theme="#0f172a;#10b981", build_cmd="./build.sh"):
         safe_name = "".join([c for c in name.lower() if c.isalnum()]) or "project"
-        prof_path = os.path.join(self.cfg.base_dir, "projects", f"{safe_name}.json")
+        prof_path = os.path.join(self.cfg.base_dir, "profiles", f"{safe_name}.json")
         os.makedirs(os.path.dirname(prof_path), exist_ok=True)
-        data = {"name": name, "path": folder_path, "theme": theme, "build_cmd": build_cmd, "enabled": True}
-        with open(prof_path, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2)
+        data = {
+            "name": name,
+            "path": folder_path,
+            "theme": theme,
+            "build_cmd": build_cmd,
+            "enabled": True,
+        }
+        tmp_path = f"{prof_path}.tmp"
+        with open(tmp_path, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
+        os.replace(tmp_path, prof_path)
         self.projects[name] = data
         self.cfg.save()
         return prof_path
