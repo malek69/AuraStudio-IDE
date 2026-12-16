@@ -15,7 +15,7 @@ class AmigaAudioManager:
                     full = os.path.join(root, f)
                     rel = os.path.relpath(full, project_dir)
                     found.append({"name": f, "path": rel, "full": full})
-        return sorted(found, key=lambda x: x[""name""])
+        return sorted(found, key=lambda x: x["name"])
 
     def play_sample(self, full_path):
         if not os.path.exists(full_path):
