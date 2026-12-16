@@ -1,7 +1,18 @@
-import os
+import os, glob
 
 class EmuTelemetry:
-    def parse_config(self, cfg_path):
+    def find_default_config(self, project_dir=None):
+        candidates = []
+        if project_dir:
+            candidates.extend(glob.glob(os.path.join(project_dir, "*.fs-uae")))
+        candidates.append(os.path.expanduser("~/Documents/FS-UAE/Configurations/Default.fs-uae"))
+        for x in candidates:
+            if os.path.exists(x):
+                return x
+        return None
+
+    def parse_config(self, cfg_path=None, project_dir=None):
+        cfg_path = cfg_path or self.find_default_config(project_dir)
         info = {
 "processor": "MC68020/040", "jit": "OFF", "chip_ram": "2 MB", "fast_ram": "8 MB", "chipset": "AGA", "kickstart": "3.1"}
         if not cfg_path or not os.path.exists(cfg_path):
