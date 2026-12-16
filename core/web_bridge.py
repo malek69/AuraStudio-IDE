@@ -3,6 +3,8 @@ from PySide6.QtWidgets import QApplication, QFileDialog
 from core.ai_bridge import AIBridge
 
 class WebChatBridge:
+    TERM_BUFFER_PATH = "/tmp/aura_patch.txt"
+
     def __init__(self, web_view, get_pdir_fn, on_done_fn):
         self.web = web_view
         self.get_pdir = get_pdir_fn
@@ -19,6 +21,18 @@ class WebChatBridge:
         if "<<<AURA_FILE" in clip:
             self._parse_and_save(clip, take_last_only=False)
             return
+
+        if os.path.isfile(self.TERM_BUFFER_PATH):
+            try:
+                with open(self.TERM_BUFFER_PATH, "r", encoding="utf-8", errors="ignore") as fp:
+                    term_txt = fp.read()
+                if "<<<AURA_FILE" in term_txt:
+                    self._parse_and_save(term_txt, take_last_only=False)
+                    os.remove(self.TERM_BUFFER_PATH)
+                    return
+            except OSError as e:
+                self.on_done(False, f"Błąd odczytu bufora: {e}")
+                return
 
         if self.web and hasattr(self.web, "page"):
             self.web.page().toPlainText(self._on_page_text)
@@ -46,14 +60,16 @@ class WebChatBridge:
                 self.on_done(False, f"Błąd odczytu pliku: {e}")
 
     @staticmethod
-    def _strip_markdown_fences(code):
+    def _clean_code(code):
+        code = code.replace("\xa0", " ").replace("\u200b", "")
         fence = chr(96) * 3
         lines = code.strip("\r\n").splitlines()
         if lines and lines[0].lstrip().startswith(fence):
             lines = lines[1:]
         if lines and lines[-1].strip() == fence:
             lines = lines[:-1]
-        return "\n".join(lines) + ("\n" if lines else "")
+        nl = chr(10)
+        return nl.join(lines) + (nl if lines else "")
 
     def _resolve_target_dir(self, rel, default_pdir):
         clean_rel = rel.lstrip("/\\")
@@ -68,9 +84,10 @@ class WebChatBridge:
         if not pdir or not os.path.isdir(pdir):
             pdir = self.ide_dir
 
+        txt = txt.replace("\xa0", " ").replace("\u200b", "")
         matches = re.findall(r'<<<AURA_FILE\s+path="([^"]+)">>>\s*\n?(.*?)<<<END_FILE>>>', txt, re.S)
         if not matches:
-            self.on_done(False, 'Brak znacznika <<<AURA_FILE path="...">>> w czacie ani w schowku.')
+            self.on_done(False, "Brak znacznika <<<AURA_FILE>>> w czacie ani w schowku.")
             return
 
         if take_last_only:
@@ -79,8 +96,8 @@ class WebChatBridge:
         results, all_ok = [], True
         for rel, raw_code in matches:
             target_dir = self._resolve_target_dir(rel, pdir)
-            ok, msg = AIBridge(target_dir).write_clean_file(rel, self._strip_markdown_fences(raw_code))
+            ok, msg = AIBridge(target_dir).write_clean_file(rel, self._clean_code(raw_code))
             if not ok:
                 all_ok = False
             results.append(f"[{os.path.basename(target_dir)}] {rel}: {msg}")
-        self.on_done(all_ok, "\n".join(results))
+        self.on_done(all_ok, chr(10).join(results))
