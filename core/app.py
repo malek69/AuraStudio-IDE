@@ -1,68 +1,112 @@
 import sys, os, subprocess
 from PySide6.QtWidgets import (QApplication, QMainWindow, QSplitter, QWidget, QVBoxLayout,
-                           QHBoxLayout, QPushButton, QComboBox, QTabWidget, QTextEdit, QLabel)
+                           QHBoxLayout, QPushButton, QComboBox, QTabWidget, QTextEdit, QLabel, QMessageBox)
 from PySide6.QtCore import QUrl, Qt
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWebEngineCore import QWebEngineProfile, QWebEnginePage
+from tools.project_registry import ProjectRegistry
+from core.patcher import TimeMachinePatcher
+from modules.thea1200_deploy import Thea1200Deployer
+from modules.emu_telemetry import EmuTelemetry
+from modules.script_importer import DesktopScriptImporter
 
 class AuraStudioIDE(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("AuraStudio-IDE v0.1 - THEA1200 & Amiga ADA Studio")
+        self.registry = ProjectRegistry()
+        self.deployer = Thea1200Deployer()
+        self.telemetry = EmuTelemetry()
+        self.importer = DesktopScriptImporter()
+        self.setWindowTitle("AuraStudio-IDE v0.1 - THEA1200 & Amiga ADA")
         self.resize(1600, 950)
-        self.setStyleSheet("Q1¨§Window, QWidget { background: #111520; color: #e0e6ed; font-family: sans-serif; } QPushButton { background: #1e292b; border: 1px solid #334155; padding: 8px 12px; border-radius: 6px; } QPushButton:hover { background: #2563eb; }")
+        self.setStyleSheet("QMainWindow, QWidget { background: #111520; color: #e0e6ed; font-family: sans-serif; } QPushButton { background: #1e292b; border: 1px solid #334155; padding: 8px 12px; border-radius: 6px; } QPushButton:hover { background: #2563eb; }")
 
-        splitter = QSplitter(Qt.Horizontal)
+        splitter = QTÜ]\Š]’Üš^›Û[
+Bˆ›Ùš[HHUÙX‘[™Ú[™T›Ùš[J]\˜TİY[Ô›Ùš[H‹Ù[ŠBˆ›Ùš[KœÙ]\œÚ\İ[İÜ˜YÙT]
+ÜËœ]™^[™\Ù\ŠŸ‹Ë˜]\˜\İY[ËİÙXœ›Ùš[HŠJBˆÙ[‹ÙXˆHUÙX‘[™Ú[™UšY]Ê
+BˆÙ[‹ÙX‹œÙ]YÙJUÙX‘[™Ú[™TYÙJ›Ùš[KÙ[‹ÙXŠJBˆÙ[‹ÙX‹œÙ]\›
+U\›
+šÎ‹ËÙÙ[Z[šK™ÛÛÙÛK˜ÛÛHŠJBˆÜ]\‹˜YÚYÙ]
+Ù[‹ÙXŠB‚ˆšYÚÜ[™[HUÚYÙ]
 
-        # Lewa strona: Wbudowany Czat AI (bez bledow wl-copy)
-        profile = QWebEngineProfile("AuraStudioProfile", self)
-        profile.setPersistentStoragePath(os.path.expanduser("~/.aurastudio/webprofile"))
-        self.web = QWebEngineView()
-        self.web.setPage(QWebEnginePage(profile, self.web))
-        self.web.setUrl(QUrl("https://gemini.google.com"))
-        splitter.addWidget(self.web)
+Bˆ˜^[İ]HU›Ş^[İ]
+šYÚÜ[™[
+B‚ˆÜØ˜\ˆHR›Ş^[İ]
 
-        # Prawa strona: Panel Modulow i Steriwania GRA
-        right_panel = QWidget()
-        rayout = QVBoxLayout(right_panel)
+BˆÙ[‹œ›Ú™XİØ›ŞHPÛÛX›Ğ›Ş
 
-        top_bar = QHBoxLayout()
-        self.project_box = QComboBox()
-        self.project_box.addItems(["Astral Frontier: Solaris", "Aura3D Engine", "Vector Engine", "Gra 2 (Vector)"])
-        top_bar.addWidget(QLabel("Projekt:"))
-        top_bar.addWidget(self.project_box, 1)
-        rayout.addLayout(top_bar)
+BˆÙ[‹œ›Ú™XİØ›Ş˜Y][\Ê\İ
+Ù[‹œ™YÚ\İKœ›Ú™XİËšÙ^\Ê
+JJBˆÙ[‹œ›Ú™XİØ›Ş˜İ\œ™[^Ú[™ÙY˜ÛÛ›™Xİ
+Ù[‹›ÛWÜ›Ú™XİØÚ[™ÙY
+BˆÜØ˜\‹˜YÚYÙ]
+SX™[
+”›Ú™ZİˆŠJBˆÜØ˜\‹˜YÚYÙ]
+Ù[‹œ›Ú™XİØ›ŞJBˆ˜^[İ]˜Y^[İ]
+ÜØ˜\ŠB‚ˆÙ[‹™[]WÛX™[HSX™[
 
-        tabs = QTabWidget()
-        self.roadmap_view = QTextEdit()
-        self.roadmap_view.setReadOnly(True)
-        self.load_roadmap()
-        tabs.addTab(self.roadmap_view, "Roadmapa")
-        tabs.addTab(QLabel("Warsztat 3D & Tekstury ADA (Faza 3)"), "3D Studio")
-        tabs.addTab(QLabel("Telemetria FS-UAE / WinUAE Linux (Faza 2)"), "Emulator & Hud")
-        rayout.addWidget(tabs)
+BˆÙ[‹™[]WÛX™[œÙ]İ[TÚY]
+˜˜XÚÙÜ›İ[™ˆÌYLL˜ÈY[™ÎˆÈ›Ü™\‹\˜Y]\ÎˆœÈ›Û]ÙZYÚˆ›ÛÈŠBˆ˜^[İ]˜YÚYÙ]
+Ù[‹™[]WÛX™[
+B‚ˆXœÈHUX•ÚYÙ]
 
-        btn_bar = QHBoxLayout()
-        test_btn = QPushButton("Uruchom Emulator")
-        usb_btn = QPushButton("Zgraj na THEA1200 USB")
-        undo_btn = QPushButton("Cofnij Zmiane (Git)")
-        btn_bar.addWidget(test_btn)
-        btn_bar.addWidget(usb_btn)
-        btn_bar.addWidget(undo_btn)
-        rayout.addLayout(btn_bar)
+BˆÙ[‹œ›ØYX\İšY]ÈHU^Y]
 
-        splitter.addWidget(right_panel)
-        splitter.setSizes([850, 750])
-        self.setCentralWidget(splitter)
+BˆÙ[‹œ›ØYX\İšY]ËœÙ]™XYÛ›JYJBˆÙ[‹›ØYÜ›ØYX\
 
-    def load_roadmap(self):
-        path = os.path.join(os.path.dirname(__file__), "..", "ROADMAP.md")
-        if os.path.exists(path):
-            with open(path, "r", encoding="utf-8") as f:
-                self.roadmap_view.setPlainText(f.read())
+BˆXœË˜YXŠÙ[‹œ›ØYX\İšY]Ë”›ØYX\HŠBˆÙ[‹œØÜš\×Û\İHU^Y]
 
-if __name__ == "__main__":
-    app = QApplication(sys.argv)
-    win = AuraStudioIDE()
-    win.show()
-    sys.exit(app.exec())
+BˆÙ[‹œØÜš\×Û\İœÙ]™XYÛ›JYJBˆXœË˜YXŠÙ[‹œØÜš\×Û\İ”ÚÜ\H[]HŠBˆ˜^[İ]˜YÚYÙ]
+XœÊB‚ˆ—Ø˜\ˆHR›Ş^[İ]
+
+Bˆ\İØˆHT\Ú]ÛŠ–œXZˆHÙ[[][]ÜˆŠBˆ\İØ‹˜ÛXÚÙY˜ÛÛ›™Xİ
+Ù[‹œ[—ØZ[
+Bˆ\Ø—ØˆHT\Ú]ÛŠ–™Ü˜Zˆ˜HPLLŒTĞˆŠBˆ\Ø—Ø‹˜ÛXÚÙY˜ÛÛ›™Xİ
+Ù[‹™\ŞWİ\ØŠBˆ[™×ØˆHT\Ú]ÛŠÛÙ›šZˆ›ZX[™H
+Ú]
+HŠBˆ[™×Ø‹˜ÛXÚÙY˜ÛÛ›™Xİ
+Ù[‹[™×Û\İ
+Bˆ[\ØˆHT\Ú]ÛŠ’[\ÜZˆœÚˆ[]HŠBˆ[\Ø‹˜ÛXÚÙY˜ÛÛ›™Xİ
+Ù[‹š[\ÜÜÚ
+Bˆ—Ø˜\‹˜YÚYÙ]
+\İØŠBˆ—Ø˜\‹˜YÚYÙ]
+\Ø—ØŠBˆ—Ø˜\‹˜YÚYÙ]
+[™×ØŠBˆ—Ø˜\‹˜YÚYÙ]
+[\ØŠBˆ˜^[İ]˜Y^[İ]
+—Ø˜\ŠB‚ˆÜ]\‹˜YÚYÙ]
+šYÚÜ[™[
+BˆÜ]\‹œÙ]Ú^™\ÊÎLÍLJBˆÙ[‹œÙ]Ù[˜[ÚYÙ]
+Ü]\ŠBˆÙ[‹›ÛWÜ›Ú™XİØÚ[™ÙY
+Ù[‹œ›Ú™XİØ›Ş˜İ\œ™[^
+
+JB‚ˆYˆÛWÜ›Ú™XİØÚ[™ÙY
+Ù[‹˜[YJN‚ˆ\ˆHÙ[‹œ™YÚ\İK™š[™ÛØØ[Ü]
+˜[YJBˆ[™›ÈHÙ[‹[[Y]Kœ\œÙWØÛÛ™šYÊ›Ú™XİÙ\\\ŠBˆÙ[‹™[]WÛX™[œÙ]^
+ˆ‘TÔUPQNˆÚ[™›ÖÉÜ›ØÙ\ÜÛÜ‰×_H’UˆÚ[™›ÖÉÚš]	×_HÚ\ˆÈ[™›ÖÉØÚ\Ü˜[I×HH˜\İˆÚ[™›ÖÉÙ˜\İÜ˜[I×_HÚXÚÎˆÚ[™›ÖÉÚÚXÚÜİ\	×_HŠB‚ˆYˆØYÜ›ØYX\
+Ù[ŠN‚ˆ]HÜËœ]š›Ú[ŠÜËœ]™\›˜[YJ×Ùš[W×ÊK‹‹ˆ‹”“ĞQPT›YŠBˆYˆÜËœ]™^\İÊ]
+N‚ˆÚ]Ü[Š]œˆ‹[˜ÛÙ[™ÏH]‹NŠH\È‚ˆÙ[‹œ›ØYX\İšY]ËœÙ]Z[•^
+‹œ™XY
+
+JB‚ˆYˆ[—ØZ[
+Ù[ŠN‚ˆ˜[YHHÙ[‹œ›Ú™XİØ›Ş˜İ\œ™[^
+
+Bˆ\ˆHÙ[‹œ™YÚ\İK™š[™ÛØØ[Ü]
+˜[YJBˆÛYHÙ[‹œ™YÚ\İKœ›Ú™XİÖÛ˜[YWVÈ˜Z[ØÛY—BˆYˆ\ˆ[™ÜËœ]™^\İÊ\ŠN‚ˆİXœ›ØÙ\ÜË”Ü[ŠÛYÚ[UYKİÙ\\ŠBˆ[ÙN‚ˆSY\ÜØYÙP›ŞØ\›š[™ÊÙ[‹œ˜ZÈ›Û\H‹ˆ“šYH›˜[^š[Û›È›Û\H›Ú™XİNˆÛ˜[Y_HŠB‚ˆYˆ\ŞWİ\ØŠÙ[ŠN‚ˆ˜[YHHÙ[‹œ›Ú™XİØ›Ş˜İ\œ™[^
+
+Bˆ\ˆHÙ[‹œ™YÚ\İK™š[™ÛØØ[Ü]
+˜[YJBˆYˆ\‚ˆÚË\ÙÈHÙ[‹™\ŞY\‹™\ŞWÜ›Ú™Xİ
+\‹˜[YKœ™\XÙJˆ‹ˆŠKœ™\XÙJˆ‹—ÈŠJBˆSY\ÜØYÙP›Şš[™›Ü›X][ÛŠÙ[‹•PLLŒTĞˆ‹\ÙÊB‚ˆYˆ[™×Û\İ
+Ù[ŠN‚ˆ˜[YHHÙ[‹œ›Ú™XİØ›Ş˜İ\œ™[^
+
+Bˆ\ˆHÙ[‹œ™YÚ\İK™š[™ÛØØ[Ü]
+˜[YJBˆYˆ\‚ˆÚË\ÙÈH[YSXXÚ[™T]Ú\Š\ŠK[™×Û\İ
+
+BˆSY\ÜØYÙP›Şš[™›Ü›X][ÛŠÙ[‹•[YHXXÚ[™H‹\ÙÊB‚ˆYˆ[\ÜÜÚ
+Ù[ŠN‚ˆ][\ÈHÙ[‹š[\Ü\‹˜\˜Ú]™WÙ\ÚİÜÜØÜš\Ê
+BˆH—ˆ‹š›Ú[ŠÚVÈˆ›˜[YHˆ—H›ÜˆH[ˆ][\×JHYˆ][\È[ÙHœ˜ZÈÚÜ\İÈœÚ˜H[XÚYH‚ˆÙ[‹œØÜš\×Û\İœÙ]Z[•^
+
+B‚šYˆ×Û˜[YW×ÈOH—×ÛXZ[—×È‚ˆ\HP\XØ][ÛŠŞ\Ë˜\™İŠBˆÚ[ˆH]\˜TİY[ÒQJ
+BˆÚ[‹œÚİÊ
+BˆŞ\Ë™^]
+\™^XÊ
+JB
