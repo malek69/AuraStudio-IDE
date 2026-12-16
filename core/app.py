@@ -118,6 +118,6 @@ class AuraStudioIDE(QMainWindow):
         QMessageBox.information(self, "OBS Overlay", f"Zaktualizowano nakladke OBS:\n {p}")
 if __name__ == "__main__":
     app = QApplication(sys.argv)
-    win = AuraStudio-IDE()
+    win = AuraStudioIDE()
     win.show()
     sys.exit(app.exec())
