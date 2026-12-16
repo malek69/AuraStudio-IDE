@@ -1,15 +1,15 @@
-import os, glob
+import os
 
 class Studio3DManager:
     DEFAULT_EXTS = (".msh", ".pof", ".obj", ".vec", ".bin")
+    IGNORE_DIRS = {".git", "archive_proto", "__pycache__"}
 
     def scan_models(self, project_dir):
-        if not project_dir or not os.path.exists(project_dir):
+        if not project_dir or not os.path.isdir(project_dir):
             return []
         models = []
         for root, dirs, files in os.walk(project_dir):
-            if ".git" in root or "archive_proto" in root:
-                continue
+            dirs[:] = [d for d in dirs if d not in self.IGNORE_DIRS]
             for f in files:
                 if f.lower().endswith(self.DEFAULT_EXTS):
                     full = os.path.join(root, f)
