@@ -9,7 +9,9 @@ from core.patcher import TimeMachinePatcher
 from modules.thea1200_deploy import Thea1200Deployer
 from modules.emu_telemetry import EmuTelemetry
 from modules.script_importer import DesktopScriptImporter
-
+from modules.github_docs import GitHubDocsManager
+from modules.studio_3d import Studio3DManager
+from modules.twitch_overlay import TwitchOverlayManager
 class AuraStudioIDE(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -17,96 +19,105 @@ class AuraStudioIDE(QMainWindow):
         self.deployer = Thea1200Deployer()
         self.telemetry = EmuTelemetry()
         self.importer = DesktopScriptImporter()
-        self.setWindowTitle("AuraStudio-IDE v0.1 - THEA1200 & Amiga ADA")
-        self.resize(1600, 950)
-        self.setStyleSheet("QMainWindow, QWidget { background: #111520; color: #e0e6ed; font-family: sans-serif; } QPushButton { background: #1e292b; border: 1px solid #334155; padding: 8px 12px; border-radius: 6px; } QPushButton:hover { background: #2563eb; }")
-
-        splitter = QTÜ]\Š]’Üš^›Û[
-Bˆ›Ùš[HHUÙX‘[™Ú[™T›Ùš[J]\˜TİY[Ô›Ùš[H‹Ù[ŠBˆ›Ùš[KœÙ]\œÚ\İ[İÜ˜YÙT]
-ÜËœ]™^[™\Ù\ŠŸ‹Ë˜]\˜\İY[ËİÙXœ›Ùš[HŠJBˆÙ[‹ÙXˆHUÙX‘[™Ú[™UšY]Ê
-BˆÙ[‹ÙX‹œÙ]YÙJUÙX‘[™Ú[™TYÙJ›Ùš[KÙ[‹ÙXŠJBˆÙ[‹ÙX‹œÙ]\›
-U\›
-šÎ‹ËÙÙ[Z[šK™ÛÛÙÛK˜ÛÛHŠJBˆÜ]\‹˜YÚYÙ]
-Ù[‹ÙXŠB‚ˆšYÚÜ[™[HUÚYÙ]
-
-Bˆ˜^[İ]HU›Ş^[İ]
-šYÚÜ[™[
-B‚ˆÜØ˜\ˆHR›Ş^[İ]
-
-BˆÙ[‹œ›Ú™XİØ›ŞHPÛÛX›Ğ›Ş
-
-BˆÙ[‹œ›Ú™XİØ›Ş˜Y][\Ê\İ
-Ù[‹œ™YÚ\İKœ›Ú™XİËšÙ^\Ê
-JJBˆÙ[‹œ›Ú™XİØ›Ş˜İ\œ™[^Ú[™ÙY˜ÛÛ›™Xİ
-Ù[‹›ÛWÜ›Ú™XİØÚ[™ÙY
-BˆÜØ˜\‹˜YÚYÙ]
-SX™[
-”›Ú™ZİˆŠJBˆÜØ˜\‹˜YÚYÙ]
-Ù[‹œ›Ú™XİØ›ŞJBˆ˜^[İ]˜Y^[İ]
-ÜØ˜\ŠB‚ˆÙ[‹™[]WÛX™[HSX™[
-
-BˆÙ[‹™[]WÛX™[œÙ]İ[TÚY]
-˜˜XÚÙÜ›İ[™ˆÌYLL˜ÈY[™ÎˆÈ›Ü™\‹\˜Y]\ÎˆœÈ›Û]ÙZYÚˆ›ÛÈŠBˆ˜^[İ]˜YÚYÙ]
-Ù[‹™[]WÛX™[
-B‚ˆXœÈHUX•ÚYÙ]
-
-BˆÙ[‹œ›ØYX\İšY]ÈHU^Y]
-
-BˆÙ[‹œ›ØYX\İšY]ËœÙ]™XYÛ›JYJBˆÙ[‹›ØYÜ›ØYX\
-
-BˆXœË˜YXŠÙ[‹œ›ØYX\İšY]Ë”›ØYX\HŠBˆÙ[‹œØÜš\×Û\İHU^Y]
-
-BˆÙ[‹œØÜš\×Û\İœÙ]™XYÛ›JYJBˆXœË˜YXŠÙ[‹œØÜš\×Û\İ”ÚÜ\H[]HŠBˆ˜^[İ]˜YÚYÙ]
-XœÊB‚ˆ—Ø˜\ˆHR›Ş^[İ]
-
-Bˆ\İØˆHT\Ú]ÛŠ–œXZˆHÙ[[][]ÜˆŠBˆ\İØ‹˜ÛXÚÙY˜ÛÛ›™Xİ
-Ù[‹œ[—ØZ[
-Bˆ\Ø—ØˆHT\Ú]ÛŠ–™Ü˜Zˆ˜HPLLŒTĞˆŠBˆ\Ø—Ø‹˜ÛXÚÙY˜ÛÛ›™Xİ
-Ù[‹™\ŞWİ\ØŠBˆ[™×ØˆHT\Ú]ÛŠÛÙ›šZˆ›ZX[™H
-Ú]
-HŠBˆ[™×Ø‹˜ÛXÚÙY˜ÛÛ›™Xİ
-Ù[‹[™×Û\İ
-Bˆ[\ØˆHT\Ú]ÛŠ’[\ÜZˆœÚˆ[]HŠBˆ[\Ø‹˜ÛXÚÙY˜ÛÛ›™Xİ
-Ù[‹š[\ÜÜÚ
-Bˆ—Ø˜\‹˜YÚYÙ]
-\İØŠBˆ—Ø˜\‹˜YÚYÙ]
-\Ø—ØŠBˆ—Ø˜\‹˜YÚYÙ]
-[™×ØŠBˆ—Ø˜\‹˜YÚYÙ]
-[\ØŠBˆ˜^[İ]˜Y^[İ]
-—Ø˜\ŠB‚ˆÜ]\‹˜YÚYÙ]
-šYÚÜ[™[
-BˆÜ]\‹œÙ]Ú^™\ÊÎLÍLJBˆÙ[‹œÙ]Ù[˜[ÚYÙ]
-Ü]\ŠBˆÙ[‹›ÛWÜ›Ú™XİØÚ[™ÙY
-Ù[‹œ›Ú™XİØ›Ş˜İ\œ™[^
-
-JB‚ˆYˆÛWÜ›Ú™XİØÚ[™ÙY
-Ù[‹˜[YJN‚ˆ\ˆHÙ[‹œ™YÚ\İK™š[™ÛØØ[Ü]
-˜[YJBˆ[™›ÈHÙ[‹[[Y]Kœ\œÙWØÛÛ™šYÊ›Ú™XİÙ\\\ŠBˆÙ[‹™[]WÛX™[œÙ]^
-ˆ‘TÔUPQNˆÚ[™›ÖÉÜ›ØÙ\ÜÛÜ‰×_H’UˆÚ[™›ÖÉÚš]	×_HÚ\ˆÈ[™›ÖÉØÚ\Ü˜[I×HH˜\İˆÚ[™›ÖÉÙ˜\İÜ˜[I×_HÚXÚÎˆÚ[™›ÖÉÚÚXÚÜİ\	×_HŠB‚ˆYˆØYÜ›ØYX\
-Ù[ŠN‚ˆ]HÜËœ]š›Ú[ŠÜËœ]™\›˜[YJ×Ùš[W×ÊK‹‹ˆ‹”“ĞQPT›YŠBˆYˆÜËœ]™^\İÊ]
-N‚ˆÚ]Ü[Š]œˆ‹[˜ÛÙ[™ÏH]‹NŠH\È‚ˆÙ[‹œ›ØYX\İšY]ËœÙ]Z[•^
-‹œ™XY
-
-JB‚ˆYˆ[—ØZ[
-Ù[ŠN‚ˆ˜[YHHÙ[‹œ›Ú™XİØ›Ş˜İ\œ™[^
-
-Bˆ\ˆHÙ[‹œ™YÚ\İK™š[™ÛØØ[Ü]
-˜[YJBˆÛYHÙ[‹œ™YÚ\İKœ›Ú™XİÖÛ˜[YWVÈ˜Z[ØÛY—BˆYˆ\ˆ[™ÜËœ]™^\İÊ\ŠN‚ˆİXœ›ØÙ\ÜË”Ü[ŠÛYÚ[UYKİÙ\\ŠBˆ[ÙN‚ˆSY\ÜØYÙP›ŞØ\›š[™ÊÙ[‹œ˜ZÈ›Û\H‹ˆ“šYH›˜[^š[Û›È›Û\H›Ú™XİNˆÛ˜[Y_HŠB‚ˆYˆ\ŞWİ\ØŠÙ[ŠN‚ˆ˜[YHHÙ[‹œ›Ú™XİØ›Ş˜İ\œ™[^
-
-Bˆ\ˆHÙ[‹œ™YÚ\İK™š[™ÛØØ[Ü]
-˜[YJBˆYˆ\‚ˆÚË\ÙÈHÙ[‹™\ŞY\‹™\ŞWÜ›Ú™Xİ
-\‹˜[YKœ™\XÙJˆ‹ˆŠKœ™\XÙJˆ‹—ÈŠJBˆSY\ÜØYÙP›Şš[™›Ü›X][ÛŠÙ[‹•PLLŒTĞˆ‹\ÙÊB‚ˆYˆ[™×Û\İ
-Ù[ŠN‚ˆ˜[YHHÙ[‹œ›Ú™XİØ›Ş˜İ\œ™[^
-
-Bˆ\ˆHÙ[‹œ™YÚ\İK™š[™ÛØØ[Ü]
-˜[YJBˆYˆ\‚ˆÚË\ÙÈH[YSXXÚ[™T]Ú\Š\ŠK[™×Û\İ
-
-BˆSY\ÜØYÙP›Şš[™›Ü›X][ÛŠÙ[‹•[YHXXÚ[™H‹\ÙÊB‚ˆYˆ[\ÜÜÚ
-Ù[ŠN‚ˆ][\ÈHÙ[‹š[\Ü\‹˜\˜Ú]™WÙ\ÚİÜÜØÜš\Ê
-BˆH—ˆ‹š›Ú[ŠÚVÈˆ›˜[YHˆ—H›ÜˆH[ˆ][\×JHYˆ][\È[ÙHœ˜ZÈÚÜ\İÈœÚ˜H[XÚYH‚ˆÙ[‹œØÜš\×Û\İœÙ]Z[•^
-
-B‚šYˆ×Û˜[YW×ÈOH—×ÛXZ[—×È‚ˆ\HP\XØ][ÛŠŞ\Ë˜\™İŠBˆÚ[ˆH]\˜TİY[ÒQJ
-BˆÚ[‹œÚİÊ
-BˆŞ\Ë™^]
-\™^XÊ
-JB
+        self.docs = GitHubDocsManager()
+        self.s3d = Studio3DManager()
+        self.twitch = TwitchOverlayManager()
+        self.setWindowTitle("AuraStudio-IDE v0.2 - THEA1200 & Amiga ADA")
+        self.resize(1650, 960)
+        splitter = QSplitter(Qt.Horizontal)
+        profile = QWebEngineProfile("AuraStudioProfile", self)
+        profile.setPersistentStoragePath(os.path.expanduser("~/.aurastudio/webprofile"))
+        self.web = QWebEngineView()
+        self.web.setPage(QWebEnginePage(profile, self.web))
+        self.web.setUrl(QUrl("https://gemini.google.com"))
+        splitter.addWidget(self.web)
+        right_panel = QWidget()
+        rayout = QVBoxLayout(right_panel)
+        top_bar = QHBoxLayout()
+        self.project_box = QComboBox()
+        self.project_box.addItems(list(self.registry.projects.keys()))
+        self.project_box.currentTextChanged.connect(self.om_project_changed)
+        top_bar.addWidget(QLabel("Projekt:"))
+        top_bar.addWidget(self.project_box, 1)
+        rayout.addLayout(top_bar)
+        self.emu_label = QLabel()
+        rayout.addWidget(self.emu_label)
+        tabs = QTabWidget()
+        self.roadmap_view = QTextEdit()
+        self.roadmap_view.setReadOnly(True)
+        self.load_roadmap()
+        tabs.addTab(self.roadmap_view, "Roadmapa")
+        self.progress_view = QTextEdit()
+        self.progress_view.setReadOnly(True)
+        tabs.addTab(self.progress_view, "Postep & GitHub")
+        self.models_view = QTextEdit()
+        self.models_view.setReadOnly(True)
+        tabs.addTab(self.models_view, "3D Studio (Flota)")
+        self.scripts_list = QTextEdit()
+        self.scripts_list.setReadOnly(True)
+        tabs.addTab(self.scripts_list, "Skrypty Pulpitu")
+        rayout.addWidget(tabs)
+        btn_bar = QHBoxLayout()
+        for label, fn in [("Zrubuj i Odpal Emu", self.run_build), ("Zgraj na THEA1200 USB", self.deploy_usb),
+                          ("Cofnij Zmiane (Git)", self.undo_last), ("Importuj .sh z Pulpitu", self.import_sh),
+                          ("Odswiez OBS Twitch", self.update_obs)]:
+            b = QPushButton(label)
+            b.clicked.connect(fn)
+            btn_bar.addWidget(b)
+        rayout.addLayout(btn_bar)
+        splitter.addWidget(right_panel)
+        splitter.setSizes([850, 800])
+        self.setCentralWidget(splitter)
+        self.om_project_changed(self.project_box.currentText())
+    def om_project_changed(self, name):
+        proj = self.registry.projects[name]
+        bg, ac = proj["theme"].split(";")
+        self.setStyleSheet(f"QMainWindow, QWidget { background: {bg}; color: #e0e6ed; font-family: sans-serif; } QPushButton { background: #1e292b; border: 1px solid {ac}; padding: 7px 10px; border-radius: 6px; } QPushButton:hover { background: {ac}; }")
+        pdir = self.registry.find_local_path(name)
+        info = self.telemetry.parse_config(project_dir=pdir)
+        hw = f"ESP-UAE: {info['processor']} | JIT: {info['jit']} | Chip: { info['chip_ram'] } | Fast: {info['fast_ram']} | Kick: {info['kickstart']}"
+        self.emu_label.setText(hw)
+        self.emu_label.setStyleSheet(f"background: #1e292b; border: 1px solid {ac}; padding: 8px; border-radius: 6px; font-weight: bold;")
+        self.progress_view.setPlainText(self.docs.get_progress_summary(pdir))
+        models = self.s3d.scan_models(pdir)
+        mtxt = "\n".join([f"{m['basename' if 'basename' in m else 'name']} ({m['size_kb']} KB) - [{ m['path'] }]" for m in models]) if models else "Brak modelow 3D wfolderze projektu"
+        self.models_view.setPlainText(mtxt)
+        self.twitch.update_overlay(name, "Praca w AuraStudio-IDE", hw)
+    def load_roadmap(self):
+        path = os.path.join(os.path.dirname(__file__), "..", "ROADMAP.md")
+        if os.path.exists(path):
+            with open(path, "r", encoding="utf-8") as f:
+                self.roadmap_view.setPlainText(f.read())
+    def run_build(self):
+        name = self.project_box.currentText()
+        pdir = self.registry.find_local_path(name)
+        cmd = self.registry.projects[name]["build_cmd"]
+        if pdir and os.path.exists(pdir):
+            subprocess.Popen(cmd, shell=True, cwd=pdir)
+        else:
+            QMessageBox.warning(self, "Brak folderu", f"Nie znaleziono folderu projektu: {name}")
+    def deploy_usb(self):
+        name = self.project_box.currentText()
+        pdir = self.registry.find_local_path(name)
+        if pdir:
+            ok, msg = self.deployer.deploy_project(pdir, name.replace(":", "").replace(" ", "_"))
+            QMessageBox.information(self, "THEA1200 USB", msg)
+    def undo_last(self):
+        name = self.project_box.currentText()
+        pdir = self.registry.find_local_path(name)
+        if pdir:
+            ok, msg = TimeMachinePatcher(pdir).undo_last()
+            QMessageBox.information(self, "Time Machine", msg)
+    def import_sh(self):
+        items = self.importer.archive_desktop_scripts()
+        txt = "\n".join([i["name"] for i in items]) if items else "Brak skryptow .sh na pulpicie"
+        self.scripts_list.setPlainText(txt)
+    def update_obs(self):
+        name = self.project_box.currentText()
+        p = self.twitch.update_overlay(name, "Budowanie na zywo", self.emu_label.text())
+        QMessageBox.information(self, "OBS Overlay", f"Zaktualizowano nakladke OBS:\n {p}")
+if __name__ == "__main__":
+    app = QApplication(sys.argv)
+    win = AuraStudio-IDE()
+    win.show()
+    sys.exit(app.exec())
