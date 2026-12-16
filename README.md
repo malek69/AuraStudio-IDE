@@ -1,3 +1,5 @@
+**Polski** | [English](README_EN.md)
+
 # AuraStudio-IDE
 
 Uniwersalne, modułowe środowisko twórcze (Low-Code / Visual Blocks) pod **CachyOS KDE (Wayland)** dla silników **Aura3D**, **Vector Engine**, gier na **THEA1200 / Amiga AGA** oraz transmisji na żywo (**Twitch**).
