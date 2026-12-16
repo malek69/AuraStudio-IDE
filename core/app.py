@@ -14,6 +14,7 @@ from modules.script_importer import DesktopScriptImporter
 from modules.github_docs import GitHubDocsManager
 from modules.audio_player import AmigaAudioManager
 from modules.demo_director_ui import DemoDirectorWidget
+from modules.drift_ui import DriftSyncWidget
 
 class AuraStudioIDE(QMainWindow):
     def __init__(self):
@@ -70,6 +71,8 @@ class AuraStudioIDE(QMainWindow):
 
         prog_tab = QWidget()
         play = QVBoxLayout(prog_tab)
+        self.drift_ui = DriftSyncWidget()
+        play.addWidget(self.drift_ui, 2)
         self.progress_view = QTextEdit()
         self.progress_view.setReadOnly(True)
         sync_eng_btn = QPushButton("Przenies Zmiany do Silnika (Aura3D)")
@@ -83,7 +86,7 @@ class AuraStudioIDE(QMainWindow):
         ray.addWidget(self.tabs)
 
         btns = QHBoxLayout()
-        for label, fn in [("Zastosuj z Czatu", lambda: self.bridge.pull_from_chat()), ("Uruchom Emu", self.run_build), ("THEA1200 USB", self.deploy_usb), ("Cofnij (Git)", self.undo_last), ("Import .sh", self.import_sh)]:
+        for label, fn in [("Zastosuj z Czatu", lambda: self.bridge.pull_from_clipboard()), ("Uruchom Emu", self.run_build), ("THEA1200 USB", self.deploy_usb), ("Cofnij (Git)", self.undo_last), ("Import .sh", self.import_sh)]:
             b = QPushButton(label)
             b.clicked.connect(fn)
             btns.addWidget(b)
@@ -111,7 +114,8 @@ class AuraStudioIDE(QMainWindow):
         eng_dir = self.registry.find_local_path("Aura3D AGA Engine")
         self.current_diffs = self.tracker.compare_game_with_engine(self.current_pdir, eng_dir) if "Solaris" in name else []
         radar = "" if not self.current_diffs else "=== RADAR ZMIAN SILNIKA W GRZE ===\n" + "\n".join([f"{d['status']}: {d['rel']}" for d in self.current_diffs]) + "\n\n"
-        self.progress_view.setPlainText(radar + self.docs.get_progress_summary(self.current_pdir))
+        self.drift_ui.refresh(self.current_pdir, eng_dir)
+        self.progress_view.setPlainText(self.docs.get_progress_summary(self.current_pdir))
         self.demo_ui.load_project(self.current_pdir)
         self.audio_list.clear()
         for a in self.audio.scan_audio(self.current_pdir):
