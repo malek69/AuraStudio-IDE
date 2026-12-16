@@ -30,13 +30,10 @@ class AuraStudioIDE(QMainWindow):
         self.setWindowTitle("AuraStudio-IDE v0.6 - THEA1200 & Amiga ADA")
         self.resize(1680, 980)
         splitter = QSplitter(Qt.Horizontal)
-        profile = QWebEngineProfile("AuraStudioProfile", self)
-        profile.setPersistentStoragePath(os.path.expanduser("~/.aurastudio/webprofile"))
-        self.web = QWebEngineView()
-        self.web.setPage(QWebEnginePage(profile, self.web))
-        self.web.setUrl(QUrl("https://gemini.google.com"))
+        self.chat_pane = CustomChatPane(self)
+        self.web = self.chat_pane.web
         self.bridge = WebChatBridge(self.web, lambda: os.path.expanduser("~/AuraStudio-IDE"), self.on_bridge_done)
-        splitter.addWidget(self.web)
+        splitter.addWidget(self.chat_pane)
 
         right = QWidget()
         ray = QVBoxLayout(right)
