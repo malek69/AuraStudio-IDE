@@ -1,0 +1,57 @@
+QMainWindow, QWidget {
+background-color: #0b132b;
+color: #f8fafc;
+font-family: "Noto Sans", sans-serif;
+font-size: 15px;
+}
+QComboBox, QLineEdit, QSpinBox {
+background-color: #0f172a;
+color: #ffffff;
+border: 2px solid #38bdf8;
+border-radius: 6px;
+padding: 6px 10px;
+font-size: 15px;
+}
+QListWidget, QTextEdit {
+background-color: #060913;
+color: #f1f5f9;
+border: 1px solid #334155;
+border-radius: 6px;
+padding: 6px;
+font-size: 15px;
+}
+QListWidget::item {
+padding: 7px 10px;
+border-bottom: 1px solid #1e293b;
+}
+QListWidget::item:selected {
+background-color: #2563eb;
+color: #ffffff;
+font-weight: bold;
+}
+QTabBar::tab {
+background-color: #1e293b;
+color: #cbd5e1;
+padding: 10px 16px;
+margin-right: 4px;
+border-top-left-radius: 6px;
+border-top-right-radius: 6px;
+font-size: 15px;
+}
+QTabBar::tab:selected {
+background-color: #2563eb;
+color: #ffffff;
+font-weight: bold;
+}
+QPushButton {
+background-color: #1e293b;
+color: #ffffff;
+border: 2px solid #38bdf8;
+border-radius: 6px;
+padding: 8px 14px;
+font-size: 14px;
+font-weight: bold;
+}
+QPushButton:hover {
+background-color: #2563eb;
+}
