@@ -70,8 +70,7 @@ class AuraStudioIDE(QMainWindow):
         tabs.addTab(self.roadmap_view, "Roadmapa")
         rayout.addWidget(tabs)
         btn_bar = QHBoxLayout()
-        for label, fn in [("Zrubuj i Odpal Emu", self.run_build), ("Zgraj na THEA1200 USB", self.deploy_usb),
-                          ("Cofnij Zmiane (Git)", self.undo_last), ("Importuj .sh z Pulpitu", self.import_sh)]:
+        for label, fn in [("Zbuduj i Odpal Emu", self.run_build), ("Zgraj na THEA1200 USB", self.deploy_usb), ("Cofnij Zmiane (Git)", self.undo_last), ("Importuj .sh z Pulpitu", self.import_sh)]:
             b = QPushButton(label)
             b.clicked.connect(fn)
             btn_bar.addWidget(b)
@@ -97,6 +96,7 @@ class AuraStudioIDE(QMainWindow):
         self.audio_list.clear()
         for a in self.audio.scan_audio(self.current_pdir):
             self.audio_list.addItem(a["path"])
+        self.twitch.update_overlay(name, "Budowanie na zywo", hw)
     def om_model_selected(self, item):
         if self.current_pdir:
             rel = item.text().split(" | ")[0]
@@ -111,9 +111,31 @@ class AuraStudioIDE(QMainWindow):
         if ok and ver:
             sum = self.progress_view.toPlainText()
             _, msg = self.docs.append_changelog(self.current_pdir, ver, sum, sum)
-            QMessageBox.information(self, "GetHeb Docs", msg)
+            QMessageBox.information(self, "GitHub Docs", msg)
     def load_roadmap(self):
         path = os.path.join(os.path.dirname(__file__), "..", "ROADMAP.md")
         if os.path.exists(path):
             with open(path, "r", encoding="utf-8") as f:
-                self.roadmap_view.setPlainU•áĞ¡˜¹É•… ¤¤(€€€‘•˜ÉÕ¹}‰Õ¥±¡Í•±˜¤è(€€€€€€€¹…µ”€ôÍ•±˜¹ÁÉ½©•Ñ}‰½à¹ÕÉÉ•¹ÑQ•áĞ ¤(€€€€€€€µ€ôÍ•±˜¹É•¥ÍÑÉä¹ÁÉ½©•ÑÍm¹…µ•ul‰‰Õ¥±‘}µ‰t(€€€€€€€¥˜Í•±˜¹ÕÉÉ•¹Ñ}Á‘¥Èè(€€€€€€€€€€€ÍÕ‰ÁÉ½•ÍÌ¹A½Á•¸¡µ°Í¡•±°õQÉÕ”°İõÍ•±˜¹ÕÉÉ•¹Ñ}Á‘¥È¤(€€€‘•˜‘•Á±½å}ÕÍˆ¡Í•±˜¤è(€€€€€€€¹…µ”€ôÍ•±˜¹ÁÉ½©•Ñ}‰½à¹ÕÉÉ•¹ÑQ•áĞ ¤(€€€€€€€¥˜Í•±˜¹ÕÉÉ•¹Ñ}Á‘¥Èè(€€€€€€€€€€€½¬°µÍœ€ôÍ•±˜¹‘•Á±½å•È¹‘•Á±½å}ÁÉ½©•Ğ¡Í•±˜¹ÕÉÉ•¹Ñ}Á‘¥È°¹…µ”¹É•Á±…” ˆèˆ°€ˆˆ¤¹É•Á±…” ˆ€ˆ°€‰|ˆ¤¤(€€€€€€€€€€€E5•ÍÍ…•	½à¹¥¹™½Éµ…Ñ¥½¸¡Í•±˜°€‰Q!ÄÈÀÀUMˆ°µÍœ¤(€€€‘•˜Õ¹‘½}±…ÍĞ¡Í•±˜¤è(€€€€€€€¥˜Í•±˜¹ÕÉÉ•¹Ñ}Á‘¥Èè(€€€€€€€€€€€½¬°µÍœ€ôQ¥µ•5…¡¥¹•A…Ñ¡•È¡Í•±˜¹ÕÉÉ•¹Ñ}Á‘¥È¤¹Õ¹‘½}±…ÍĞ ¤(€€€€€€€€€€€E5•ÍÍ…•	½à¹¥¹™½Éµ…Ñ¥½¸¡Í•±˜°€‰Q¥µ”5…¡¥¹”ˆ°µÍœ¤(€€€‘•˜¥µÁ½ÉÑ}Í ¡Í•±˜¤è(€€€€€€€¥Ñ•µÌ€ôÍ•±˜¹¥µÁ½ÉÑ•È¹…É¡¥Ù•}‘•Í­Ñ½Á}ÍÉ¥ÁÑÌ ¤(€€€€€€€E5•ÍÍ…•	½à¹¥¹™½Éµ…Ñ¥½¸¡Í•±˜°€‰M­ÉåÁÑäAÕ±Á¥ÑÔˆ°˜‰i……É¡¥İ¥é½İ…¹¼èí±•¸¡¥Ñ•µÌ¥ôÍ­ÉåÁÑ½Ü€¹Í ˆ¤)¥˜}}¹…µ•}|€ôô€‰}}µ…¥¹}|ˆè(€€€…ÁÀ€ôEÁÁ±¥…Ñ¥½¸¡ÍåÌ¹…ÉØ¤(€€€İ¥¸€ôÕÉ…MÑÕ‘¥½% ¤(€€€İ¥¸¹Í¡½Ü ¤(€€€ÍåÌ¹•á¥Ğ¡…ÁÀ¹•á•Œ ¤¤
+                self.roadmap_view.setPlainText(f.read())
+    def run_build(self):
+        name = self.project_box.currentText()
+        cmd = self.registry.projects[name]["build_cmd"]
+        if self.current_pdir:
+            subprocess.Popen(cmd, shell=True, cwd=self.current_pdir)
+    def deploy_usb(self):
+        name = self.project_box.currentText()
+        if self.current_pdir:
+            ok, msg = self.deployer.deploy_project(self.current_pdir, name.replace(":", "").replace(" ", "_"))
+            QMessageBox.information(self, "THEA1200 USB", msg)
+    def undo_last(self):
+        if self.current_pdir:
+            ok, msg = TimeMachinePatcher(self.current_pdir).undo_last()
+            QMessageBox.information(self, "Time Machine", msg)
+    def import_sh(self):
+        items = self.importer.archive_desktop_scripts()
+        QMessageBox.information(self, "Skrypty Pulpitu", f"Zaarchiwizowano: {len(items)} skryptow .sh")
+if __name__ == "__main__":
+    app = QApplication(sys.argv)
+    win = AuraStudioIDE()
+    win.show()
+    sys.exit(app.exec())
