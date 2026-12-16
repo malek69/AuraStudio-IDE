@@ -20,13 +20,18 @@ class CustomChatPane(QWidget):
         bar.addWidget(go_btn)
         bar.addWidget(save_btn)
         lay.addLayout(bar)
-        prof = QWebEngineProfile("AuraStudioProfile", self)
-        prof.setPersistentStoragePath(os.path.expanduser("~/.aurastudio/webprofile"))
+        self.prof = QWebEngineProfile("AuraStudioProfile", self)
+        self.prof.setPersistentStoragePath(os.path.expanduser("~/.aurastudio/webprofile"))
         self.web = QWebEngineView()
-        self.web.setPage(QWebEnginePage(prof, self.web))
+        self.page = QWebEnginePage(self.prof, self.web)
+        self.web.setPage(self.page)
         self.web.urlChanged.connect(lambda u: self.url_edit.setText(u.toString()))
         self.web.setUrl(QUrl(self.url_edit.text()))
         lay.addWidget(self.web, 1)
+
+    def cleanup(self):
+        self.web.setPage(None)
+        self.page.deleteLater()
 
     def _load_url(self):
         if os.path.exists(self.cfg_path):

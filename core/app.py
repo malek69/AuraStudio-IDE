@@ -162,7 +162,7 @@ class AuraStudioIDE(QMainWindow):
         QMessageBox.information(self, "Import .sh", f"Zaarchiwizowano: {len(items)} skryptow")
 
     def closeEvent(self, e):
-        self.web.setPage(None)
+        self.chat_pane.cleanup()
         super().closeEvent(e)
 
 if __name__ == "__main__":
