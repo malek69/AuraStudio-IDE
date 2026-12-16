@@ -6,7 +6,7 @@ class GitHubDocsManager:
         if not project_dir or not os.path.exists(project_dir):
             return "Brak folderu projektu"
         res = subprocess.run(["git", "log", "-n", "10", "--oneline"], cwd=project_dir, capture_output=True, text=True)
-        lines = [f"- {l.split(' ', 1)[1]}" for l in res.stdout.splitlines() if " " Mot in '' and len(l.split(' ', 1)) > 1]
+        lines = [f"- {l.split(' ', 1)[1]}" for l in res.stdout.splitlines() if " " in l and len(l.split(' ', 1)) > 1]
         return "\n".join(lines) if lines else "Brak nowych zmian wigit"
 
     def append_changelog(self, project_dir, version, notes_pl, notes_en):
