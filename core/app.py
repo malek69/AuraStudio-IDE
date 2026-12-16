@@ -13,6 +13,7 @@ from modules.github_docs import GitHubDocsManager
 from modules.studio_3d import Studio3DManager
 from modules.viewer_3d import Viewer3DWidget
 from modules.audio_player import AmigaAudioManager
+from modules.demo_director_ui import DemoDirectorWidget
 class AuraStudioIDE(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -36,7 +37,7 @@ class AuraStudioIDE(QMainWindow):
         rayout = QVBoxLayout(right_panel)
         top_bar = QHBoxLayout()
         self.project_box = QComboBox()
-        self.project_box.addItems(list(self.registry.projects.keys()))
+        self.project_box.addItems(self.registry.get_active_projects())
         self.project_box.currentTextChanged.connect(self.om_project_changed)
         top_bar.addWidget(QLabel("Projekt:"))
         top_bar.addWidget(self.project_box, 1)
@@ -60,6 +61,8 @@ class AuraStudioIDE(QMainWindow):
         wb_lay.addWidget(wb_btn)
         wb_lay.addWidget(self.wb_view, 1)
         tabs.addTab(wb_tab, "Warsztat Statkow (3D/Tex)")
+        self.demo_ui = DemoDirectorWidget()
+        tabs.addTab(self.demo_ui, "Rezyser Tech-Demo v2.0")
         self.audio_list = QListWidget()
         self.audio_list.itemClicked.connect(self.om_audio_selected)
         tabs.addTab(self.audio_list, "Audio (Betty & SFX)")
@@ -108,6 +111,7 @@ class AuraStudioIDE(QMainWindow):
         self.audio_list.clear()
         for a in self.audio.scan_audio(self.current_pdir):
             self.audio_list.addItem(a["path"])
+        self.demo_ui.load_project(self.current_pdir)
         self.twitch.update_overlay(name, "Budowanie na zywo", hw)
     def om_model_selected(self, item):
         if not self.current_pdir:
