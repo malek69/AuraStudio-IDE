@@ -8,6 +8,7 @@ from tools.project_registry import ProjectRegistry
 from tools.engine_tracker import EngineDriftTracker
 from core.patcher import TimeMachinePatcher
 from core.web_bridge import WebChatBridge
+from modules.web_pane import CustomChatPane
 from modules.thea1200_deploy import Thea1200Deployer
 from modules.emu_telemetry import EmuTelemetry
 from modules.script_importer import DesktopScriptImporter
