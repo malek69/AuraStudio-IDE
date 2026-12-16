@@ -4,5 +4,7 @@
   "fallback_path": "~/astral-frontier-aga",
   "theme": "#0b132b;#3b82f6",
   "build_cmd": "python3 tools/build_fs2.py",
-  "mod_pack": "packs/slrs-assets"
+  "mod_pack": "packs/slrs-assets",
+  "linked_engines": ["Aura3D Engine"],
+  "enabled": true
 }

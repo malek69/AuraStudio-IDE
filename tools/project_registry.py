@@ -7,7 +7,14 @@ class ProjectRegistry:
         self.projects = self.cfg.data["projects"]
 
     def get_active_projects(self):
-        return [k for k, v in self.projects.items() if v.get("enabled", True)]
+        active = set()
+        for k, v in self.projects.items():
+            if v.get("enabled", True):
+                active.add(k)
+                for eng in v.get("linked_engines", []):
+                    if eng in self.projects:
+                        active.add(eng)
+        return [k for k in self.projects.keys() if k in active]
 
     def set_project_enabled(self, name, enabled):
         if name in self.projects:
