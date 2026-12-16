@@ -91,6 +91,10 @@ class AuraStudioIDE(QMainWindow):
         self.emu_label.setStyleSheet(f"background: #1e292b; border: 1px solid {ac}; padding: 8px; border-radius: 6px; font-weight: bold;")
         self.progress_view.setPlainText(self.docs.get_progress_summary(self.current_pdir))
         self.models_list.clear()
+        asm_p = os.path.join(self.current_pdir, "fs2_game", "fs2_models.i") if self.current_pdir else ""
+        if os.path.exists(asm_p):
+            for s in self.viewer3d.loader.list_asm_models(asm_p):
+                self.models_list.addItem(f"[STATEK] {s}")
         for m in self.s3d.scan_models(self.current_pdir):
             self.models_list.addItem(f"{m['path']} | {m['size_kb']} KB")
         self.audio_list.clear()
@@ -98,9 +102,12 @@ class AuraStudioIDE(QMainWindow):
             self.audio_list.addItem(a["path"])
         self.twitch.update_overlay(name, "Budowanie na zywo", hw)
     def om_model_selected(self, item):
-        if self.current_pdir:
-            rel = item.text().split(" | ")[0]
-            self.viewer3d.load_from_file(os.path.join(self.current_pdir, rel))
+        if not self.current_pdir:
+            return
+        t = item.text()
+        if t.startswith("[STATEK] "):
+            asm_p = os.path.join(self.current_pdir, "fs2_game", "fs2_models.i")
+            self.viewer3d.load_asm_ship(asm_p, t.replace("[STATEK] ", ""))
     def om_audio_selected(self, item):
         if self.current_pdir:
             self.audio.play_sample(os.path.join(self.current_pdir, item.text()))
