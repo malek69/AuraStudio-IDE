@@ -1,4 +1,4 @@
-import os, sys, importlib.util
+import os, importlib.util
 
 class PofBridge:
     def _load_extractor(self, project_dir):
@@ -18,10 +18,14 @@ class PofBridge:
             return []
         return sorted(mod.list_vp_pofs(vp_path))
 
-    def extract_for_viewer(self, project_dir, vp_path, pof_name, max_tris=420):
+    def extract_for_viewer(self, project_dir, vp_path, pof_name, radius=560.0, max_tris=420, faction="gtva"):
         mod = self._load_extractor(project_dir)
         if not mod:
             return None, None
-        data = mod.read_vp_file(vp_path, pof_name) if vp_path else open(pof_name, "rb").read()
-        res = mod.parse_pof_full(data, max_tris=max_tris)
-        return res.get("verts", []), res.get("tris", [])
+        raw = mod.read_vp_file(vp_path, pof_name) if vp_path else open(pof_name, "rb").read()
+        verts, tris = mod.parse_pof_full(raw, radius, max_tris, faction)
+        edges = []
+        for t in tris:
+            i0, i1, i2 = t[0], t[1], t[2]
+            edges.extend([(i0, i1), (i1, i2), (i2, i0)])
+        return verts, edges
