@@ -1,0 +1,7 @@
+{
+  "name": "AuraStudio-IDE (Self-Dev)",
+  "path": "~/AuraStudio-IDE",
+  "theme": "#090d16;#38bdf8",
+  "build_cmd": "PYTHONPATH=. python3 -m py_compile core/app.py",
+  "enabled": true
+}
