@@ -1,6 +1,7 @@
 {
-  "name": "Aura3D Engine",
-  "path": "~/Aura3D",
+  "name": "Aura3D AGA Engine",
+  "path": "~/aura3d-aga-engine",
   "theme": "#0f172a;#10b981",
-  "build_cmd": "./build.sh"
+  "build_cmd": "./build.sh",
+  "enabled": true
 }
