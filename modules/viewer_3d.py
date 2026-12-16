@@ -8,21 +8,17 @@ class Viewer3DWidget(QWidget):
         super().__init__()
         self.setMinimumHeight(340)
         self.loader = MeshLoader()
-        self.ax = 0.4
-        self.ay = 0.6
+        self.ax, self.ay = 0.4, 0.6
         self.last_pos = None
-        self.title_text = "Bryla Domyslna (Obracaj myszka)"
-        self.verts = [(-1,-1,-1), (1,-1,-1), (1,1,-1), (-1,1,-1),
-                      (-1,-1,1), (1,-1,1), (1,1,1), (-1,1,1)]
-        self.edges = [(0,1), (1,2), (2,3), (3,0),
-                      (4,5), (5,6), (6,7), (7,4),
-                      (0,4), (1,5), (2,6), (3,7)]
+        self.title_text = "Podglad 3D (Wybierz statek z listy)"
+        self.verts = [(-1,-1,-1),(1,-1,-1),(1,1,-1),(-1,1,-1),(-1,-1,1),(1,-1,1),(1,1,1),(-1,1,1)]
+        self.edges = [(0,1),(1,2),(2,3),(3,0),(4,5),(5,6),(6,7),(7,4),(0,4),(1,5),(2,6),(3,7)]
 
-    def load_from_file(self, path):
-        v, e = self.loader.load_mesh(path)
+    def load_asm_ship(self, asm_path, label):
+        v, e = self.loader.load_asm_model(asm_path, label)
         if v and e:
             self.verts, self.edges = v, e
-            self.title_text = f"{os.path.basename(path)} (V:{len(v)} E:{len(e)})"
+            self.title_text = f"{label} (V:{len(v)} | Krawedzie:{len(e)})"
             self.update()
 
     def mousePressEvent(self, e):
@@ -39,14 +35,14 @@ class Viewer3DWidget(QWidget):
     def paintEvent(self, e):
         p = QPainter(self)
         p.fillRect(self.rect(), QColor("#091721"))
-        p.setPen(QPen(QColor("#38bdf8"), 2))
+        p.setPen(QPen(QColor("#38bdf8"), 1))
         w, h = self.width() / 2, self.height() / 2
         pts = []
+        ca, sa = math.cos(self.ax), math.sin(self.ax)
+        cb, sb = math.cos(self.ay), math.sin(self.ay)
         for x, y, z in self.verts:
-            y1 = y * math.cos(self.ax) - z * math.sin(self.ax)
-            z1 = y * math.sin(self.ax) + z * math.cos(self.ax)
-            x2 = x * math.cos(self.ay) + z1 * math.sin(self.ay)
-            z2 = -1 * x * math.sin(self.ay) + z1 * math.cos(self.ay)
+            y1, z1 = y * ca - z * sa, y * sa + z * ca
+            x2, z2 = x * cb + z1 * sb, -x * sb + z1 * cb
             f = 240 / (z2 + 4)
             pts.append((int(w + x2 * f), int(h + y1 * f)))
         for a, b in self.edges:
