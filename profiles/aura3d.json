@@ -1,0 +1,6 @@
+{
+  "name": "Aura3D Engine",
+  "path": "~/Aura3D",
+  "theme": "#0f172a;#10b981",
+  "build_cmd": "./build.sh"
+}

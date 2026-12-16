@@ -1,0 +1,6 @@
+{
+  "name": "Vector Engine",
+  "path": "~/Vector-Engine",
+  "theme": "#111827;#f59e0b",
+  "build_cmd": "./build_all.sh"
+}
