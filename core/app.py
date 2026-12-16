@@ -1,9 +1,10 @@
-import sys, os, subprocess
-from PySide6.QtWidgets import (QApplication, QMainWindow, QSplitter, QWidget, QVBoxLayout,
-                           QHBoxLayout, QPushButton, QComboBox, QTabWidget, QTextEdit, QLabel, QMessageBox, QListWidget, QInputDialog)
-from PySide6.QtCore import QUrl, Qt
-from PySide6.QtWebEngineWidgets import QWebEngineView
-from PySide6.QtWebEngineCore import QWebEngineProfile, QWebEnginePage
+import sys, os, signal, subprocess
+from PySide6.QtWidgets import (
+    QApplication, QMainWindow, QSplitter, QWidget, QVBoxLayout,
+    QHBoxLayout, QPushButton, QComboBox, QTabWidget, QTextEdit,
+    QLabel, QMessageBox, QListWidget, QInputDialog
+)
+from PySide6.QtCore import Qt
 from tools.project_registry import ProjectRegistry
 from tools.engine_tracker import EngineDriftTracker
 from core.patcher import TimeMachinePatcher
@@ -20,6 +21,8 @@ from modules.drift_ui import DriftSyncWidget
 class AuraStudioIDE(QMainWindow):
     def __init__(self):
         super().__init__()
+        self.ide_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        self.bg_processes = []
         self.registry = ProjectRegistry()
         self.tracker = EngineDriftTracker()
         self.deployer = Thea1200Deployer()
@@ -27,18 +30,24 @@ class AuraStudioIDE(QMainWindow):
         self.importer = DesktopScriptImporter()
         self.docs = GitHubDocsManager()
         self.audio = AmigaAudioManager()
+
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "theme.qss"), "r", encoding="utf-8") as fp:
+            self._base_qss = fp.read()
+
         self.setWindowTitle("AuraStudio-IDE v0.6 - THEA1200 & Amiga ADA")
         self.resize(1680, 980)
+
         splitter = QSplitter(Qt.Horizontal)
         self.chat_pane = CustomChatPane(self)
         self.web = self.chat_pane.web
-        self.bridge = WebChatBridge(self.web, lambda: os.path.expanduser("~/AuraStudio-IDE"), self.on_bridge_done)
+        self.bridge = WebChatBridge(self.web, lambda: self.current_pdir or self.ide_dir, self.on_bridge_done)
         splitter.addWidget(self.chat_pane)
 
         right = QWidget()
         ray = QVBoxLayout(right)
         ray.setSpacing(10)
         ray.setContentsMargins(12, 12, 12, 12)
+
         top = QHBoxLayout()
         self.project_box = QComboBox()
         self.project_box.addItems(self.registry.get_active_projects())
@@ -54,16 +63,16 @@ class AuraStudioIDE(QMainWindow):
 
         self.tabs = QTabWidget()
         self.demo_ui = DemoDirectorWidget()
-        self.tabs.addTab(self.demo_ui, "Rezyser Scen / Tech-Demo")
+        self.tabs.addTab(self.demo_ui, "Reżyser Scen / Tech-Demo")
 
         game_tab = QWidget()
         glay = QVBoxLayout(game_tab)
-        wb_btn = QPushButton("Otworz Warsztat Statkow (Port 8766)")
+        wb_btn = QPushButton("Otwórz Warsztat Statków (Port 8766)")
         wb_btn.clicked.connect(self.launch_workbench)
         self.audio_list = QListWidget()
         self.audio_list.itemClicked.connect(lambda i: self.audio.play_sample(os.path.join(self.current_pdir, i.text())) if self.current_pdir else None)
         glay.addWidget(wb_btn)
-        glay.addWidget(QLabel("Dzwieki Betty i SFX (Kliknij, aby odsluchac):"))
+        glay.addWidget(QLabel("Dźwięki Betty i SFX (Kliknij, aby odsłuchać):"))
         glay.addWidget(self.audio_list)
         self.tabs.addTab(game_tab, "Warsztat Gry & Audio")
 
@@ -73,18 +82,18 @@ class AuraStudioIDE(QMainWindow):
         play.addWidget(self.drift_ui, 2)
         self.progress_view = QTextEdit()
         self.progress_view.setReadOnly(True)
-        sync_eng_btn = QPushButton("Przenies Zmiany do Silnika (Aura3D)")
+        sync_eng_btn = QPushButton("Przenieś Zmiany do Silnika (Aura3D)")
         sync_eng_btn.clicked.connect(self.sync_engine_diffs)
         docs_btn = QPushButton("Generuj CHANGELOG (PL+EN)")
         docs_btn.clicked.connect(self.generate_docs)
         play.addWidget(self.progress_view)
         play.addWidget(sync_eng_btn)
         play.addWidget(docs_btn)
-        self.tabs.addTab(prog_tab, "Postep & GitHub")
+        self.tabs.addTab(prog_tab, "Postęp & GitHub")
         ray.addWidget(self.tabs)
 
         btns = QHBoxLayout()
-        for label, fn in [("Zastosuj z Czatu", lambda: self.bridge.pull_from_clipboard()), ("Uruchom Emu", self.run_build), ("THEA1200 USB", self.deploy_usb), ("Cofnij (Git)", self.undo_last), ("Import .sh", self.import_sh)]:
+        for label, fn in [("Zastosuj z Czatu", self.bridge.pull_from_chat), ("Uruchom Emu", self.run_build), ("THEA1200 USB", self.deploy_usb), ("Cofnij (Git)", self.undo_last), ("Import .sh", self.import_sh)]:
             b = QPushButton(label)
             b.clicked.connect(fn)
             btns.addWidget(b)
@@ -95,23 +104,44 @@ class AuraStudioIDE(QMainWindow):
         self.setCentralWidget(splitter)
         self.current_pdir = None
         self.current_diffs = []
-        self.on_project_changed(self.project_box.currentText())
+        if self.project_box.count() > 0:
+            self.on_project_changed(self.project_box.currentText())
+
+    def _spawn_tracked(self, cmd, cwd, shell=False):
+        self.bg_processes = [p for p in self.bg_processes if p.poll() is None]
+        proc = subprocess.Popen(cmd, cwd=cwd, shell=shell, start_new_session=True)
+        self.bg_processes.append(proc)
+        return proc
+
+    def _cleanup_processes(self):
+        for proc in self.bg_processes:
+            if proc.poll() is None:
+                try:
+                    os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
+                except OSError:
+                    proc.terminate()
+        self.bg_processes.clear()
 
     def on_bridge_done(self, ok, msg):
-        QMessageBox.information(self, "AI Bridge", msg)
+        if ok:
+            QMessageBox.information(self, "AI Bridge", msg)
+            if self.project_box.count() > 0:
+                self.on_project_changed(self.project_box.currentText())
+        else:
+            QMessageBox.warning(self, "AI Bridge - Błąd", msg)
 
     def on_project_changed(self, name):
+        if not name or name not in self.registry.projects:
+            return
         proj = self.registry.projects[name]
         bg, ac = proj["theme"].split(";")
-        qss = open(os.path.join(os.path.dirname(__file__), "theme.qss"), "r", encoding="utf-8").read().replace("#0b132b", bg).replace("#2563eb", ac).replace("#38bdf8", ac)
-        self.setStyleSheet(qss)
+        self.setStyleSheet(self._base_qss.replace("#0b132b", bg).replace("#2563eb", ac).replace("#38bdf8", ac))
         self.current_pdir = self.registry.find_local_path(name)
         info = self.telemetry.parse_config(project_dir=self.current_pdir)
-        self.emu_label.setText(f"FS-UAE: {info['processor']}  |  JIT: {info['jit']}  |  Chip: { info['chip_ram'] }  |  Fast: {info['fast_ram']}")
+        self.emu_label.setText(f"FS-UAE: {info['processor']}  |  JIT: {info['jit']}  |  Chip: {info['chip_ram']}  |  Fast: {info['fast_ram']}")
         self.emu_label.setStyleSheet(f"background: #0f172a; color: #38bdf8; border: 1px solid {ac}; padding: 10px; border-radius: 6px; font-size: 15px; font-weight: bold;")
         eng_dir = self.registry.find_local_path("Aura3D AGA Engine")
         self.current_diffs = self.tracker.compare_game_with_engine(self.current_pdir, eng_dir) if "Solaris" in name else []
-        radar = "" if not self.current_diffs else "=== RADAR ZMIAN SILNIKA W GRZE ===\n" + "\n".join([f"{d['status']}: {d['rel']}" for d in self.current_diffs]) + "\n\n"
         self.drift_ui.refresh(self.current_pdir, eng_dir)
         self.progress_view.setPlainText(self.docs.get_progress_summary(self.current_pdir))
         self.demo_ui.load_project(self.current_pdir)
@@ -124,20 +154,23 @@ class AuraStudioIDE(QMainWindow):
         if not self.current_diffs:
             QMessageBox.information(self, "Radar Silnika", "Brak niezsynchronizowanych zmian silnika (engine/audio/tools).")
             return
-        for d in self.current_diffs:
-            self.tracker.push_to_engine(d["game_file"], d["engine_file"])
-        QMessageBox.information(self, "Radar Silnika", f"Zsynchronizovano: {len(self.current_diffs)} plikow silnika!")
+        conflicts = [d["rel"] for d in self.current_diffs if "KONFLIKT" in d["status"]]
+        if conflicts and QMessageBox.question(self, "Konflikt wersji silnika", "W repozytorium silnika są nowsze pliki:\n" + "\n".join(conflicts) + "\n\nNadpisać mimo to?") != QMessageBox.Yes:
+            return
+        count = sum(1 for d in self.current_diffs if self.tracker.push_to_engine(d["game_file"], d["engine_file"])[0])
+        QMessageBox.information(self, "Radar Silnika", f"Zsynchronizowano: {count} plików silnika!")
         self.on_project_changed(self.project_box.currentText())
 
     def launch_workbench(self):
         if self.current_pdir:
             wb = os.path.join(self.current_pdir, "tools", "solaris_workbench.py")
             if os.path.exists(wb):
-                subprocess.Popen(["python3", wb], cwd=self.current_pdir)
+                self._spawn_tracked(["python3", wb], cwd=self.current_pdir)
 
     def generate_docs(self):
-        if not self.current_pdir: return
-        ver, ok = QInputDialog.getText(self, "Wersja", "Podaj0numer wersji (np. v2.0.4):")
+        if not self.current_pdir:
+            return
+        ver, ok = QInputDialog.getText(self, "Wersja", "Podaj numer wersji (np. v2.0.4):")
         if ok and ver:
             s = self.progress_view.toPlainText()
             _, msg = self.docs.append_changelog(self.current_pdir, ver, s, s)
@@ -145,7 +178,8 @@ class AuraStudioIDE(QMainWindow):
 
     def run_build(self):
         cmd = self.registry.projects[self.project_box.currentText()]["build_cmd"]
-        if self.current_pdir: subprocess.Popen(cmd, shell=True, cwd=self.current_pdir)
+        if self.current_pdir:
+            self._spawn_tracked(cmd, cwd=self.current_pdir, shell=True)
 
     def deploy_usb(self):
         if self.current_pdir:
@@ -159,9 +193,10 @@ class AuraStudioIDE(QMainWindow):
 
     def import_sh(self):
         items = self.importer.archive_desktop_scripts()
-        QMessageBox.information(self, "Import .sh", f"Zaarchiwizowano: {len(items)} skryptow")
+        QMessageBox.information(self, "Import .sh", f"Zaarchiwizowano: {len(items)} skryptów")
 
     def closeEvent(self, e):
+        self._cleanup_processes()
         self.chat_pane.cleanup()
         super().closeEvent(e)
 
