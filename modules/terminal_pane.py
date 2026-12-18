@@ -45,7 +45,7 @@ class InteractiveConsolePane(QWidget):
         self.cwd = self._resolve_cwd()
         self.cwd_lbl.setText(f"Katalog: {self.cwd}")
         self.proc.setWorkingDirectory(self.cwd)
-        self.proc.start("/bin/bash", ["-i"])
+        self.proc.start("/bin/bash", [])
 
     def set_project_dir(self, new_dir):
         if new_dir and os.path.isdir(new_dir) and new_dir != self.cwd:
