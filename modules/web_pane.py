@@ -11,15 +11,23 @@ class CustomChatPane(QWidget):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(2, 2, 2, 2)
         bar = QHBoxLayout()
-        self.url_edit = QLineEdit(self._load_url())
+        self.url_edit = QLineEdit(self._load_url(prefer_last=True))
         go_btn = QPushButton("Idź")
-        save_btn = QPushButton("Zapisz Domyślny")
+        resume_btn = QPushButton("Ostatni Czat")
+        home_btn = QPushButton("Start")
+        save_btn = QPushButton("Zapisz Start")
         copy_sel_btn = QPushButton("Kopiuj z Czatu")
+
         go_btn.clicked.connect(lambda: self.web.setUrl(QUrl(self.url_edit.text().strip())))
-        save_btn.clicked.connect(self._save_url)
+        resume_btn.clicked.connect(self.resume_last_chat)
+        home_btn.clicked.connect(lambda: self.web.setUrl(QUrl(self._load_url(prefer_last=False))))
+        save_btn.clicked.connect(self._save_home_url)
         copy_sel_btn.clicked.connect(self.copy_selected_to_clipboard)
+
         bar.addWidget(self.url_edit, 1)
         bar.addWidget(go_btn)
+        bar.addWidget(resume_btn)
+        bar.addWidget(home_btn)
         bar.addWidget(save_btn)
         bar.addWidget(copy_sel_btn)
         lay.addLayout(bar)
@@ -30,14 +38,26 @@ class CustomChatPane(QWidget):
         self.page = QWebEnginePage(self.prof, self.web)
         self.web.setPage(self.page)
 
-        # Odblokowanie pelnego dostepu do schowka (Kopiuj / Wklej w JS i skrotach klawiszowych)
         st = self.web.settings()
         st.setAttribute(QWebEngineSettings.JavascriptCanAccessClipboard, True)
         st.setAttribute(QWebEngineSettings.JavascriptCanPaste, True)
 
-        self.web.urlChanged.connect(lambda u: self.url_edit.setText(u.toString()))
+        self.web.urlChanged.connect(self._on_url_changed)
         self.web.setUrl(QUrl(self.url_edit.text()))
         lay.addWidget(self.web, 1)
+
+    def _on_url_changed(self, u):
+        url_str = u.toString()
+        self.url_edit.setText(url_str)
+        if url_str.startswith("http") and len(u.path().strip("/")) > 3:
+            data = self._read_cfg()
+            data["last_url"] = url_str
+            self._write_cfg(data)
+
+    def resume_last_chat(self):
+        last = self._load_url(prefer_last=True)
+        if last:
+            self.web.setUrl(QUrl(last))
 
     def copy_selected_to_clipboard(self):
         sel = self.web.selectedText()
@@ -55,13 +75,27 @@ class CustomChatPane(QWidget):
         self.web.setPage(None)
         self.page.deleteLater()
 
-    def _load_url(self):
+    def _read_cfg(self):
         if os.path.exists(self.cfg_path):
-            with open(self.cfg_path, "r", encoding="utf-8") as fp:
-                return json.load(fp).get("url", "https://google.com")
-        return "https://google.com"
+            try:
+                with open(self.cfg_path, "r", encoding="utf-8") as fp:
+                    return json.load(fp)
+            except Exception:
+                return {}
+        return {}
 
-    def _save_url(self):
+    def _write_cfg(self, data):
         os.makedirs(os.path.dirname(self.cfg_path), exist_ok=True)
         with open(self.cfg_path, "w", encoding="utf-8") as fp:
-            json.dump({"url": self.url_edit.text().strip()}, fp)
+            json.dump(data, fp, indent=2)
+
+    def _load_url(self, prefer_last=True):
+        data = self._read_cfg()
+        if prefer_last and data.get("last_url"):
+            return data["last_url"]
+        return data.get("url", "https://gemini.google.com/app")
+
+    def _save_home_url(self):
+        data = self._read_cfg()
+        data["url"] = self.url_edit.text().strip()
+        self._write_cfg(data)
