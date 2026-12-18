@@ -226,7 +226,8 @@ class AuraStudioIDE(QMainWindow):
     def generate_docs(self):
         if not self.current_pdir:
             return
-        ver, ok = QInputDialog.getText(self, "Wersja", "Podaj numer wersji (np. v2.0.4):")
+        nxt = self.docs.suggest_next_version(self.current_pdir)
+        ver, ok = QInputDialog.getText(self, "Wersja", "Numer wersji (wykryto automatycznie):", text=nxt)
         if ok and ver:
             s = self.progress_view.toPlainText()
             _, msg = self.docs.append_changelog(self.current_pdir, ver, s, s)

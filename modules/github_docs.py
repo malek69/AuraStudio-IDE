@@ -3,6 +3,20 @@ from datetime import datetime
 from core.milestones import load_ms
 
 class GitHubDocsManager:
+    def suggest_next_version(self, project_dir):
+        import re
+        cl = os.path.join(project_dir, "CHANGELOG.md")
+        if os.path.exists(cl):
+            m = re.search(r"##\s*\[v?(\d+)\.(\d+)\.(\d+)\]", open(cl, encoding="utf-8").read())
+            if m:
+                return f"v{m.group(1)}.{m.group(2)}.{int(m.group(3)) + 1}"
+        res = subprocess.run(["git", "tag", "--sort=-v:refname"], cwd=project_dir, capture_output=True, text=True)
+        for ln in res.stdout.splitlines():
+            m = re.match(r"^v?(\d+)\.(\d+)\.(\d+)$", ln.strip())
+            if m:
+                return f"v{m.group(1)}.{m.group(2)}.{int(m.group(3)) + 1}"
+        return "v1.0.0"
+
     def summarize_recent_commits(self, project_dir, count=10):
         res = subprocess.run(["git", "log", "-n", str(count), "--oneline"], cwd=project_dir, capture_output=True, text=True)
         lines = [f"- {l.split(' ', 1)[1]}" for l in res.stdout.splitlines() if " " in l]
