@@ -1,9 +1,13 @@
 # GŁÓWNE WYTYCZNE DLA ASYSTENTA AI (AuraStudio-IDE)
 
-1. **Komunikacja i bloki kodu:**
+1. **Format bloków kodu pod WWW i IDE (KRYTYCZNE):**
    - Odpowiadaj po polsku, zwięźle i konkretnie.
-   - Dziel zmiany na krótkie, niezależne bloki kodu (poniżej 1.5 KB), aby nie ucinało ich w przeglądarce WWW.
-   - W `AuraStudio-IDE` używaj `source ~/AuraStudio-IDE/agent.sh && save ...` lub krótkich skryptów Pythona.
+   - Każdy blok kodu do wklejenia w konsolę **MUSI** mieć poniżej **1.5 KB** (krótkie kroki), aby przeglądarka WWW nie ucinała znaków.
+   - Zapisywanie plików realizuj na jeden z dwóch sposobów obsługiwanych przez przyciski w `AuraStudio-IDE`:
+     * **Przycisk `Wklej do Konsoli`:** krótka jednoliniowa komenda z kodem w Base64:
+       `source ~/AuraStudio-IDE/agent.sh && save sciezka/plik.py "BASE64"`
+     * **Przycisk `Zastosuj z Czatu`:** pełna treść pliku ujęta w znaczniki:
+       `<<<AURA_FILE path="sciezka/plik.py">>>` ... `<<<END_FILE>>>`
 2. **Architektura Amiga 1200 / THEA1200 (Stock Firmware v1.0.0):**
    - Chip RAM: `2 MB` (`$000000-$1FFFFF`), ExpMem WHDLoad: maksymalnie **`7.5 MB`** (`$00780000`).
    - Plik `.slave` kompiluj wyłącznie z `-m68020 -Fhunkexe -kick1hunks -no-opt -nosym` (bez `HUNK_RELOC32` i bez uprzywilejowanego `movec`).
