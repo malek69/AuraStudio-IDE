@@ -28,31 +28,37 @@ def save_milestones_data(data, overlay=None):
 class MilestoneRibbon(QWidget):
     def __init__(self, get_pdir_fn, overlay_mgr, on_sync_fn=None, parent=None):
         super().__init__(parent)
-        self.get_pdir, self.overlay, self.on_sync, self._fp = get_pdir_fn, overlay_mgr, on_sync_fn, None
+        self.get_pdir, self.overlay, self.on_sync, self._fp, self._show_done = get_pdir_fn, overlay_mgr, on_sync_fn, None, False
         lay = QVBoxLayout(self); lay.setContentsMargins(6, 6, 6, 6); lay.setSpacing(6)
         hdr = QHBoxLayout(); hdr.setSpacing(4)
-        self.lbl = QLabel("ROADMAP.md"); self.lbl.setStyleSheet("font-weight: bold; color: #38bdf8; font-size: 12px;")
-        self.pct_lbl = QLabel("0%"); self.pct_lbl.setStyleSheet("font-weight: bold; color: #22d3ee; font-size: 12px;")
-        b_git = QPushButton("Sync Git"); b_git.setFixedHeight(22); b_git.clicked.connect(self._sync_git)
-        hdr.addWidget(self.lbl, 1); hdr.addWidget(self.pct_lbl); hdr.addWidget(b_git); lay.addLayout(hdr)
+        self.lbl = QLabel("ROADMAP"); self.lbl.setStyleSheet("font-weight:bold;color:#38bdf8;font-size:12px;")
+        self.b_tog = QPushButton("Zaliczone (0) ▸"); self.b_tog.setCheckable(True); self.b_tog.setStyleSheet("padding:2px 6px;font-size:11px;")
+        self.b_tog.clicked.connect(self._toggle_done)
+        b_git = QPushButton("Git ↑"); b_git.setFixedWidth(48); b_git.setToolTip("Sync README & ROADMAP na GitHub"); b_git.clicked.connect(self._sync_git)
+        hdr.addWidget(self.lbl, 1); hdr.addWidget(self.b_tog); hdr.addWidget(b_git); lay.addLayout(hdr)
         from PySide6.QtWidgets import QProgressBar
-        self.pbar = QProgressBar(); self.pbar.setTextVisible(False); self.pbar.setFixedHeight(8)
-        self.pbar.setStyleSheet("QProgressBar{background:#0f172a;border:1px solid #1e293b;border-radius:4px;}QProgressBar::chunk{background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #06b6d4,stop:1 #3b82f6);border-radius:3px;}")
+        self.pbar = QProgressBar(); self.pbar.setFixedHeight(20); self.pbar.setAlignment(Qt.AlignCenter)
+        self.pbar.setStyleSheet("QProgressBar{background:#0f172a;color:#ffffff;font-weight:bold;font-size:11px;border:1px solid #334155;border-radius:5px;}QProgressBar::chunk{background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #0284c7,stop:1 #22d3ee);border-radius:4px;}")
         lay.addWidget(self.pbar)
         top = QHBoxLayout(); top.setSpacing(4)
-        self.inp = QLineEdit(); self.inp.setPlaceholderText("Nowy kamien milowy (Enter)..."); self.inp.returnPressed.connect(self.add_item)
+        self.inp = QLineEdit(); self.inp.setPlaceholderText("Nowy cel (Enter)..."); self.inp.returnPressed.connect(self.add_item)
         b_add = QPushButton("+"); b_add.setFixedWidth(28); b_add.clicked.connect(self.add_item)
         top.addWidget(self.inp, 1); top.addWidget(b_add); lay.addLayout(top)
         self.lst = QListWidget(); self.lst.setWordWrap(True); self.lst.setResizeMode(QListWidget.Adjust); self.lst.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff); self.lst.setSpacing(3)
-        self.lst.setStyleSheet("QListWidget{background:#060b19;border:1px solid #1e293b;border-radius:6px;padding:4px;font-size:12px;color:#e2e8f0;}QListWidget::item{padding:3px 4px;border-radius:4px;}QListWidget::item:hover{background:#0f172a;}")
+        self.lst.setStyleSheet("QListWidget{background:#060b19;border:1px solid #1e293b;border-radius:6px;padding:4px;font-size:12px;color:#e2e8f0;}QListWidget::item{padding:3px 4px;border-radius:4px;}")
         self.lst.itemChanged.connect(self._on_chk); lay.addWidget(self.lst, 1)
+    def _toggle_done(self):
+        self._show_done = self.b_tog.isChecked()
+        self.reload()
+
     def reload(self):
-        from PySide6.QtGui import QColor, QFont
+        from PySide6.QtGui import QColor
         self.lst.blockSignals(True); self.lst.clear()
         fp, rows = load_ms(self.get_pdir()); self._fp = fp
         done = sum(1 for r in rows if r["done"]); tot = len(rows); pct = int((done / tot) * 100) if tot else 0
-        self.lbl.setText(f"{os.path.basename(fp) if fp else "Brak ROADMAP"} ({done}/{tot})")
-        self.pct_lbl.setText(f"{pct}%"); self.pbar.setValue(pct)
+        self.lbl.setText(os.path.basename(fp) if fp else "ROADMAP")
+        self.b_tog.setText(f"Zaliczone ({done}) {'▾' if self._show_done else '▸'}")
+        self.pbar.setFormat(f"{pct}%  ({done}/{tot} ukończono)"); self.pbar.setValue(pct)
         by_line = {r["line"]: r for r in rows}
         if fp and os.path.isfile(fp):
             for idx, raw in enumerate(open(fp, encoding="utf-8", errors="ignore")):
@@ -61,21 +67,26 @@ class MilestoneRibbon(QWidget):
                     h = QListWidgetItem(s[3:]); h.setFlags(Qt.NoItemFlags); h.setForeground(QColor("#38bdf8"))
                     f = h.font(); f.setBold(True); h.setFont(f); self.lst.addItem(h)
                 elif idx in by_line:
-                    r = by_line[idx]; it = QListWidgetItem(r["text"]); it.setData(Qt.UserRole, idx)
+                    r = by_line[idx]
+                    if r["done"] and not self._show_done: continue
+                    it = QListWidgetItem(r["text"]); it.setData(Qt.UserRole, idx)
                     it.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable | Qt.ItemIsUserCheckable)
                     it.setCheckState(Qt.Checked if r["done"] else Qt.Unchecked)
                     if r["done"]:
                         it.setForeground(QColor("#64748b")); f = it.font(); f.setStrikeOut(True); it.setFont(f)
                     self.lst.addItem(it)
         self.lst.blockSignals(False)
+
     def _on_chk(self, it):
         if it.data(Qt.UserRole) is None: return
         toggle_ms(self._fp, it.data(Qt.UserRole), it.checkState() == Qt.Checked); self.reload()
         if callable(self.on_sync): self.on_sync()
+
     def add_item(self):
         t = self.inp.text().strip()
         if t: add_ms(self.get_pdir(), t); self.inp.clear(); self.reload()
         if callable(self.on_sync): self.on_sync()
+
     def _sync_git(self):
         from modules.github_docs import GitHubDocsManager
         pdir = self.get_pdir()
