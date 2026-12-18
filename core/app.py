@@ -46,6 +46,9 @@ class AuraStudioIDE(QMainWindow):
         self.resize(1680, 980)
 
         self.splitter = QSplitter(Qt.Horizontal)
+        self.splitter.setHandleWidth(6)
+        self.splitter.setChildrenCollapsible(False)
+        self.splitter.splitterMoved.connect(lambda *_: (self.cfg.data.update({f"sizes_{self.mode_box.currentText()}": self.splitter.sizes()}), self.cfg.save()))
         splitter = self.splitter
         self.chat_pane = CustomChatPane(self)
         self.web = self.chat_pane.web
@@ -235,17 +238,17 @@ class AuraStudioIDE(QMainWindow):
         if mode == "3 Panele":
             self.rd_lay.addWidget(self.console)
             self.right_dock.show()
-            self.splitter.setSizes([580, 560, 540])
+            self.splitter.setSizes(self.cfg.data.get("sizes_3 Panele", [580, 560, 540]))
         elif mode == "Stream Twitch/YT":
             self.rd_lay.addWidget(self.console)
             self.right_dock.show()
             self.resize(1600, 900)
-            self.splitter.setSizes([540, 520, 540])
+            self.splitter.setSizes(self.cfg.data.get("sizes_Stream Twitch/YT", [540, 520, 540]))
             self.overlay.update_overlay(self.project_box.currentText(), self.cfg.data.get("stream_task", "Stream Dev"), self.emu_label.text())
         else:
             self.term_tab_lay.addWidget(self.console, 1)
             self.right_dock.hide()
-            self.splitter.setSizes([840, 840])
+            self.splitter.setSizes(self.cfg.data.get("sizes_2 Panele", [840, 840]))
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)
