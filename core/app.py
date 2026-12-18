@@ -20,7 +20,7 @@ from modules.emu_matrix import EmuMatrixPane, PROFILES
 from modules.thea1200_deploy import Thea1200Deployer
 from modules.emu_telemetry import EmuTelemetry
 from modules.github_docs import GitHubDocsManager, GitHubPane
-from modules.audio_player import AmigaAudioManager
+from modules.audio_player import AmigaAudioManager, WorkshopPane
 from modules.demo_director_ui import DemoDirectorWidget
 from modules.drift_ui import DriftSyncWidget
 
@@ -91,16 +91,8 @@ class AuraStudioIDE(QMainWindow):
         self.demo_ui = DemoDirectorWidget()
         self.tabs.addTab(self.demo_ui, "Sceny")
 
-        game_tab = QWidget()
-        glay = QVBoxLayout(game_tab)
-        wb_btn = QPushButton("Otwórz Warsztat Statków (Port 8766)")
-        wb_btn.clicked.connect(self.launch_workbench)
-        self.audio_list = QListWidget()
-        self.audio_list.itemClicked.connect(lambda i: self.audio.play_sample(os.path.join(self.current_pdir, i.text())) if self.current_pdir else None)
-        glay.addWidget(wb_btn)
-        glay.addWidget(QLabel("Dźwięki Betty i SFX (Kliknij, aby odsłuchać):"))
-        glay.addWidget(self.audio_list)
-        self.tabs.addTab(game_tab, "Warsztat")
+        self.workshop_pane = WorkshopPane(lambda: self.current_pdir or self.ide_dir, self.launch_workbench, self.audio, self)
+        self.tabs.addTab(self.workshop_pane, "Warsztat")
 
         prog_tab = QWidget()
         play = QVBoxLayout(prog_tab)
@@ -179,7 +171,7 @@ class AuraStudioIDE(QMainWindow):
         if hasattr(self, "drift_ui"): self.drift_ui.refresh(self.current_pdir, eng_dir)
         self.github_pane.reload()
         self.demo_ui.load_project(self.current_pdir)
-        self.audio_list.clear()
+        self.workshop_pane.reload()
         for a in self.audio.scan_audio(self.current_pdir):
             self.audio_list.addItem(a["path"])
         
