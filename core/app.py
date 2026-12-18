@@ -163,7 +163,7 @@ class AuraStudioIDE(QMainWindow):
                     t = json.load(f).get("tabs")
                     if t: return t
             except Exception: pass
-        for d in (getattr(self.cfg, "user_profiles_dir", os.path.expanduser("~/.aurastudio/profiles")), os.path.join(self.cfg.base_dir, "profiles")):
+        for d in (os.path.expanduser("~/.aurastudio/profiles"), os.path.join(self.cfg.base_dir, "profiles")):
             for fn in os.listdir(d) if os.path.isdir(d) else []:
                 if fn.endswith(".json"):
                     try:

@@ -129,7 +129,7 @@ class SettingsPane(QWidget):
         if not names: return
         name, ok = QInputDialog.getItem(self, "Usuń projekt", "Wybierz projekt do usunięcia:", names, 0, False)
         if not ok or not name: return
-        for d in (getattr(self.cfg, "user_profiles_dir", os.path.expanduser("~/.aurastudio/profiles")), os.path.join(self.cfg.base_dir, "profiles")):
+        for d in (os.path.expanduser("~/.aurastudio/profiles"), os.path.join(self.cfg.base_dir, "profiles")):
             for fn in os.listdir(d) if os.path.isdir(d) else []:
                 fp = os.path.join(d, fn)
                 if fn.endswith(".json") and json.load(open(fp, encoding="utf-8")).get("name") == name:
@@ -162,7 +162,7 @@ class SettingsPane(QWidget):
         res = []
         pdir = self.cfg.data.get("projects", {}).get(name, {}).get("path", "")
         if pdir and os.path.isdir(pdir): res.append(os.path.join(pdir, ".aurastudio.json"))
-        for d in (getattr(self.cfg, "user_profiles_dir", os.path.expanduser("~/.aurastudio/profiles")), os.path.join(self.cfg.base_dir, "profiles")):
+        for d in (os.path.expanduser("~/.aurastudio/profiles"), os.path.join(self.cfg.base_dir, "profiles")):
             for fn in os.listdir(d) if os.path.isdir(d) else []:
                 fp = os.path.join(d, fn)
                 if fn.endswith(".json"):

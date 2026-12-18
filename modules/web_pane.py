@@ -103,17 +103,7 @@ class CustomChatPane(QWidget):
         self.web.page().runJavaScript(js, lambda _: QTimer.singleShot(60, lambda: self.web.triggerPageAction(QWebEnginePage.Paste)))
 
     def get_last_turn_commands(self, cb):
-        sel = self.web.selectedText().strip()
-        if sel: cb(sel); return
-        js = """(() => {
-            const turns = [...document.querySelectorAll('model-response, .response-container, message-content, [data-message-author-role="model"], [data-message-author-role="assistant"]')].filter(e => !e.closest('user-query, [data-message-author-role="user"]'));
-            const root = turns.length ? turns[turns.length - 1] : document.body;
-            const pres = [...root.querySelectorAll('pre')].filter(el => !el.closest('user-query, [data-message-author-role="user"]'));
-            const codes = pres.map(el => (el.querySelector('code') || el).innerText.trim()).filter(t => t && !t.includes('<<<AURA_FILE'));
-            return [...new Set(codes)].join('
-');
-        })()"""
-        self.web.page().runJavaScript(js, lambda res: cb((res or "").strip() or "echo [Wykonaj ODP AI] Nie znaleziono blokow kodu w ostatniej odpowiedzi."))
+        cb((self.web.selectedText() or QApplication.clipboard().text() or "").strip())
 
     def cleanup(self):
         self.web.setPage(None)
