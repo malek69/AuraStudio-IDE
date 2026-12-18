@@ -24,7 +24,7 @@ class EmuMatrixPane(QWidget):
         self.run_cmd = run_cmd_fn
         lay = QVBoxLayout(self); lay.setContentsMargins(4, 4, 4, 4)
         row = QHBoxLayout(); row.addWidget(QLabel("Profil testowy:"))
-        self.prof_box = QComboBox(); self.prof_box.addItems(list(PROFILES.keys()))
+        self.prof_box = QComboBox(); self.prof_box.setMinimumContentsLength(12); self.prof_box.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon); self.prof_box.addItems(list(PROFILES.keys()))
         self.prof_box.currentTextChanged.connect(self._on_prof)
         row.addWidget(self.prof_box, 1)
         b1 = QPushButton("Audyt Architektury"); b1.clicked.connect(self.run_arch_audit)
@@ -36,7 +36,7 @@ class EmuMatrixPane(QWidget):
 
     def _on_prof(self, name):
         p = PROFILES.get(name)
-        if p: self.info_box.setPlainText(f"[PROFIL] {p[4]}\n\n{ARCH_RULES}")
+        if p: self.info_box.setPlainText(f"[PROFIL] {p[4]}")
 
     def _find_artifact(self, pdir, want_lha=True):
         if not pdir or not os.path.isdir(pdir): return None

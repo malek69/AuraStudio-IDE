@@ -5,9 +5,11 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Qt
 
-MS_PATH = os.path.expanduser("~/.aurastudio/milestones.json")
+from core.milestones import load_ms, toggle_ms, add_ms
 
-def load_milestones_data():
+def load_milestones_data(pdir=None):
+    return load_ms(pdir)[1]
+def _old_load():
     if os.path.isfile(MS_PATH):
         try:
             return json.load(open(MS_PATH, encoding="utf-8"))
@@ -24,66 +26,34 @@ def save_milestones_data(data, overlay=None):
         overlay.update_overlay("AuraStudio-IDE (Stream)", summary, "THEA1200 / AGA 68k")
 
 class MilestoneRibbon(QWidget):
-    def __init__(self, overlay_mgr, on_sync_fn=None, parent=None):
+    def __init__(self, get_pdir_fn, overlay_mgr, on_sync_fn=None, parent=None):
         super().__init__(parent)
-        self.overlay = overlay_mgr
-        self.on_sync = on_sync_fn
-        lay = QVBoxLayout(self); lay.setContentsMargins(6, 4, 6, 4); lay.setSpacing(4)
-        self.setStyleSheet("background: #0b132b; border: 1px solid #1e293b; border-radius: 6px;")
-        top = QHBoxLayout(); top.setSpacing(6)
-        lbl = QLabel("Kamienie milowe:"); lbl.setStyleSheet("font-weight: bold; color: #38bdf8; border: none;")
-        self.inp = QLineEdit(); self.inp.setPlaceholderText("Nowy cel / kamień milowy (Enter)...")
-        self.inp.setStyleSheet("padding: 3px 6px; font-size: 12px;")
-        self.inp.returnPressed.connect(self.add_item)
-        b_add = QPushButton("+"); b_add.setFixedWidth(28); b_add.clicked.connect(self.add_item)
-        b_clr = QPushButton("Wyczyść ukończone"); b_clr.clicked.connect(self.clear_done)
-        top.addWidget(lbl); top.addWidget(self.inp, 1); top.addWidget(b_add); top.addWidget(b_clr)
-        lay.addLayout(top)
-        self.chips_lay = QHBoxLayout(); self.chips_lay.setSpacing(8)
-        lay.addLayout(self.chips_lay)
-        self.reload()
-
+        self.get_pdir, self.overlay, self.on_sync, self._fp = get_pdir_fn, overlay_mgr, on_sync_fn, None
+        lay = QVBoxLayout(self); lay.setContentsMargins(4, 4, 4, 4); lay.setSpacing(4); self.setMinimumWidth(90)
+        self.lbl = QLabel("Źródło: ROADMAP.md"); self.lbl.setStyleSheet("font-weight: bold; color: #38bdf8; font-size: 12px;")
+        lay.addWidget(self.lbl)
+        top = QHBoxLayout(); top.setSpacing(4)
+        self.inp = QLineEdit(); self.inp.setPlaceholderText("Dodaj cel (Enter)..."); self.inp.returnPressed.connect(self.add_item)
+        b_add = QPushButton("+"); b_add.setFixedWidth(30); b_add.clicked.connect(self.add_item)
+        top.addWidget(self.inp, 1); top.addWidget(b_add); lay.addLayout(top)
+        self.lst = QListWidget(); self.lst.setWordWrap(True); self.lst.setResizeMode(QListWidget.Adjust); self.lst.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff); self.lst.setMinimumWidth(90); self.lst.setSpacing(4)
+        self.lst.setStyleSheet("background: #060b19; border: 1px solid #1e293b; border-radius: 4px; padding: 4px; font-size: 13px;")
+        self.lst.itemChanged.connect(self._on_chk); lay.addWidget(self.lst, 1)
     def reload(self):
-        while self.chips_lay.count():
-            w = self.chips_lay.takeAt(0).widget()
-            if w: w.deleteLater()
-        data = load_milestones_data()
-        if not data:
-            empty = QLabel("Brak aktywnych kamieni milowych — wpisz powyżej i naciśnij Enter.")
-            empty.setStyleSheet("color: #64748b; font-size: 12px; border: none;")
-            self.chips_lay.addWidget(empty)
-        else:
-            for idx, row in enumerate(data):
-                cb = QCheckBox(row["text"])
-                cb.setChecked(bool(row.get("done")))
-                st = "color: #64748b; text-decoration: line-through; border: none;" if row.get("done") else "color: #e2e8f0; font-weight: bold; border: none;"
-                cb.setStyleSheet(st)
-                cb.stateChanged.connect(lambda state, i=idx: self._toggle(i, state == Qt.Checked.value))
-                self.chips_lay.addWidget(cb)
-        self.chips_lay.addStretch(1)
-
-    def _toggle(self, idx, done):
-        data = load_milestones_data()
-        if 0 <= idx < len(data):
-            data[idx]["done"] = done
-            save_milestones_data(data, self.overlay)
-            self.reload()
-            if callable(self.on_sync): self.on_sync()
-
+        self.lst.blockSignals(True); self.lst.clear()
+        fp, rows = load_ms(self.get_pdir()); self._fp = fp
+        self.lbl.setText(f"Plik: {os.path.basename(fp) if fp else 'brak'}")
+        for r in [x for x in rows if not x["done"]] + [x for x in rows if x["done"]][:3]:
+            it = QListWidgetItem(r["text"]); it.setData(Qt.UserRole, r["line"])
+            it.setFlags(it.flags() | Qt.ItemIsUserCheckable)
+            it.setCheckState(Qt.Checked if r["done"] else Qt.Unchecked); self.lst.addItem(it)
+        self.lst.blockSignals(False)
+    def _on_chk(self, it):
+        toggle_ms(self._fp, it.data(Qt.UserRole), it.checkState() == Qt.Checked); self.reload()
+        if callable(self.on_sync): self.on_sync()
     def add_item(self):
         t = self.inp.text().strip()
-        if not t: return
-        data = load_milestones_data()
-        data.append({"text": t, "done": False})
-        save_milestones_data(data, self.overlay)
-        self.inp.clear()
-        self.reload()
-        if callable(self.on_sync): self.on_sync()
-
-    def clear_done(self):
-        data = [d for d in load_milestones_data() if not d.get("done")]
-        save_milestones_data(data, self.overlay)
-        self.reload()
+        if t: add_ms(self.get_pdir(), t); self.inp.clear(); self.reload()
         if callable(self.on_sync): self.on_sync()
 
 class StreamAndPromptPane(QWidget):

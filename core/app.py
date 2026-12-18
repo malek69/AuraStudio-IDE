@@ -2,7 +2,7 @@ import sys, os, signal, subprocess
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QSplitter, QWidget, QVBoxLayout,
     QHBoxLayout, QPushButton, QComboBox, QTabWidget, QTextEdit,
-    QLabel, QMessageBox, QListWidget, QInputDialog
+    QLabel, QMessageBox, QListWidget, QInputDialog, QDockWidget
 )
 from PySide6.QtCore import Qt
 from tools.project_registry import ProjectRegistry
@@ -11,7 +11,7 @@ from core.patcher import TimeMachinePatcher
 from core.config import StudioConfig
 from modules.settings_pane import SettingsPane
 from modules.twitch_overlay import TwitchOverlayManager
-from modules.stream_tools import StreamAndPromptPane, MilestoneRibbon
+from modules.stream_tools import StreamAndPromptPane, MilestoneRibbon, MilestoneRibbon
 from core.web_bridge import WebChatBridge
 from modules.web_pane import CustomChatPane
 from modules.terminal_pane import InteractiveConsolePane
@@ -55,7 +55,7 @@ class AuraStudioIDE(QMainWindow):
         self.web = self.chat_pane.web
         self.web.setZoomFactor(1.25)
         self.bridge = WebChatBridge(self.web, lambda: self.current_pdir or self.ide_dir, self.on_bridge_done)
-        splitter.addWidget(self.chat_pane)
+        lbox = QWidget(); llay = QVBoxLayout(lbox); llay.setContentsMargins(2,2,2,2); llay.addWidget(self.chat_pane, 1); splitter.addWidget(lbox)
 
         right = QWidget()
         ray = QVBoxLayout(right)
@@ -65,6 +65,8 @@ class AuraStudioIDE(QMainWindow):
         top = QHBoxLayout()
         self.project_box = QComboBox()
         self.project_box.addItems(self.registry.get_active_projects())
+        lp = self.cfg.data.get("last_project", "")
+        if lp and self.project_box.findText(lp) >= 0: self.project_box.setCurrentText(lp)
         self.project_box.currentTextChanged.connect(self.on_project_changed)
         lbl_p = QLabel("Projekt:")
         lbl_p.setStyleSheet("font-size: 16px; font-weight: bold;")
@@ -78,12 +80,14 @@ class AuraStudioIDE(QMainWindow):
 
         self.emu_label = QLabel()
         ray.addWidget(self.emu_label)
-        self.ms_ribbon = MilestoneRibbon(self.overlay)
+        self.ms_ribbon = MilestoneRibbon(lambda: self.current_pdir or self.ide_dir, self.overlay)
+        self.ms_ribbon.lst.setMaximumHeight(16777215)
+        self.ms_ribbon = MilestoneRibbon(lambda: self.current_pdir or self.ide_dir, self.overlay)
         ray.addWidget(self.ms_ribbon)
 
-        self.tabs = QTabWidget()
+        self.dhost = QMainWindow(); self.dhost.setWindowFlags(Qt.Widget); self.dhost.setDockNestingEnabled(True); self.tabs = QTabWidget()
         tt = QWidget(); tl = QVBoxLayout(tt)
-        self.console = InteractiveConsolePane(lambda: self.current_pdir or self.ide_dir, None, self)
+        self.console = InteractiveConsolePane(lambda: self.current_pdir or self.ide_dir, self.chat_pane.paste_text_into_chat, self)
         self.emu_matrix = EmuMatrixPane(lambda: self.current_pdir or self.ide_dir, self.console.send_command, self)
         tl.addWidget(self.emu_matrix); tl.addWidget(self.console, 1); self.tabs.addTab(tt, "Testy Emu")
         self.demo_ui = DemoDirectorWidget()
@@ -119,14 +123,16 @@ class AuraStudioIDE(QMainWindow):
         self.ms_ribbon.on_sync = self.stream_pane._load_milestones
         self.tabs.addTab(self.stream_pane, "Prompty")
         self.tabs.addTab(self.settings_pane, "Config")
-        ray.addWidget(self.tabs)
+        self.tabs.setCurrentIndex(int(self.cfg.data.get("last_tab", 0)))
+        self.tabs.currentChanged.connect(lambda i: (self.cfg.data.update({"last_tab": i}), self.cfg.save()))
+        def _dk(t, w, a): d = QDockWidget(t, self.dhost); d.setObjectName(t); d.setWidget(w); d.setFeatures(QDockWidget.DockWidgetMovable|QDockWidget.DockWidgetFloatable); self.dhost.addDockWidget(a, d); return d
+        d1 = _dk("Kamienie Milowe", self.ms_ribbon, Qt.TopDockWidgetArea); d2 = _dk("Narzędzia", self.tabs, Qt.TopDockWidgetArea); self.dhost.splitDockWidget(d1, d2, Qt.Horizontal); d3 = _dk("Konsola", self.console, Qt.BottomDockWidgetArea); ray.addWidget(self.dhost, 1); self.dhost.resizeDocks([d1, d2], [290, 560], Qt.Horizontal); self.dhost.resizeDocks([d1, d3], [320, 420], Qt.Vertical)
 
-        btns = QHBoxLayout()
-        for label, fn in [("Wklej do Konsoli", lambda: (self.tabs.setCurrentIndex(0), self.console.paste_and_run())), ("Zastosuj z Czatu", self.bridge.pull_from_chat), ("Uruchom App Amiga", self.emu_matrix.launch_selected_test), ("Uruchom Build", self.run_build), ("THEA1200 USB", self.deploy_usb), ("Cofnij (Git)", self.undo_last), ("Import .sh", self.import_sh)]:
-            b = QPushButton(label)
-            b.clicked.connect(fn)
-            btns.addWidget(b)
-        ray.addLayout(btns)
+        cb = QHBoxLayout()
+        for l, f in [("Wklej do Konsoli", self.console.paste_and_run), ("Wklej wynik do Czatu", self.console.push_output_to_chat), ("Zastosuj z Czatu", self.bridge.pull_from_chat), ("Cofnij (Git)", self.undo_last)]: b=QPushButton(l); b.clicked.connect(f); cb.addWidget(b)
+        llay.addLayout(cb); pb = QHBoxLayout()
+        for l, f in [("Uruchom App Amiga", self.emu_matrix.launch_selected_test), ("Uruchom Build", self.run_build), ("THEA1200 USB", self.deploy_usb), ("Import .sh", self.import_sh)]: b=QPushButton(l); b.clicked.connect(f); pb.addWidget(b)
+        ray.addLayout(pb)
 
         self.mid_pane = right; self.right_dock = QWidget(); self.rd_lay = QVBoxLayout(self.right_dock); self.rd_lay.setContentsMargins(6,6,6,6)
         splitter.addWidget(right); splitter.addWidget(self.right_dock)
@@ -165,10 +171,11 @@ class AuraStudioIDE(QMainWindow):
     def on_project_changed(self, name):
         if not name or name not in self.registry.projects:
             return
+        self.cfg.data["last_project"] = name; self.cfg.save()
         proj = self.registry.projects[name]
         bg, ac = proj["theme"].split(";")
         self.setStyleSheet(self._base_qss.replace("#0b132b", bg).replace("#2563eb", ac).replace("#38bdf8", ac))
-        self.current_pdir = self.registry.find_local_path(name); self.console.set_project_dir(self.current_pdir); self.emu_matrix.run_arch_audit(); self.stream_pane.select_for_project(name)
+        self.current_pdir = self.registry.find_local_path(name); self.console.set_project_dir(self.current_pdir); self.emu_matrix.run_arch_audit(); self.stream_pane.select_for_project(name); self.ms_ribbon.reload()
         info = self.telemetry.parse_config(project_dir=self.current_pdir)
         self.emu_label.setText(f"FS-UAE: {info['processor']}  |  JIT: {info['jit']}  |  Chip: {info['chip_ram']}  |  Fast: {info['fast_ram']}")
         self.emu_label.setStyleSheet(f"background: #0f172a; color: #38bdf8; border: 1px solid {ac}; padding: 10px; border-radius: 6px; font-size: 15px; font-weight: bold;")
@@ -228,6 +235,7 @@ class AuraStudioIDE(QMainWindow):
         QMessageBox.information(self, "Import .sh", f"Zaarchiwizowano: {len(items)} skryptów")
 
     def closeEvent(self, e):
+        self.cfg.data["dock_state"] = bytes(self.dhost.saveState()).hex(); self.cfg.save()
         self._cleanup_processes(); self.console.cleanup()
         self.chat_pane.cleanup()
         super().closeEvent(e)
@@ -247,19 +255,19 @@ class AuraStudioIDE(QMainWindow):
         self.web.setZoomFactor(1.25)
         self.chat_pane.url_edit.setEchoMode(self.chat_pane.url_edit.EchoMode.Normal)
         if mode == "3 Panele":
-            self.rd_lay.addWidget(self.console)
+            pass
             self.right_dock.show()
             self.splitter.setSizes(self.cfg.data.get("sizes_3 Panele", [580, 560, 540]))
         elif mode == "Stream Twitch/YT":
             self.chat_pane.url_edit.setEchoMode(self.chat_pane.url_edit.EchoMode.Password)
             self.web.setZoomFactor(1.35)
-            self.rd_lay.addWidget(self.console)
+            pass
             self.right_dock.show()
             self.resize(1600, 900)
             self.splitter.setSizes(self.cfg.data.get("sizes_Stream Twitch/YT", [540, 520, 540]))
             self.overlay.update_overlay(self.project_box.currentText(), self.cfg.data.get("stream_task", "Stream Dev"), self.emu_label.text())
         else:
-            self.term_tab_lay.addWidget(self.console, 1)
+            pass
             self.right_dock.hide()
             self.splitter.setSizes(self.cfg.data.get("sizes_2 Panele", [840, 840]))
 
