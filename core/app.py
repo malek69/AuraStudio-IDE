@@ -188,7 +188,7 @@ class AuraStudioIDE(QMainWindow):
             self.tabs.setTabVisible(i, True if t == "Config" or not allowed else (t in allowed))
         if hasattr(self, "settings_pane") and hasattr(self.settings_pane, "load_project_editor"):
             self.settings_pane.load_project_editor(name)
-        self.console.set_project_dir(self.current_pdir); self.emu_matrix.run_arch_audit(); self.stream_pane.select_for_project(name); self.ms_ribbon.reload()
+        self.console.set_project_dir(self.current_pdir); self.emu_matrix.run_arch_audit(); self.stream_pane.select_for_project(name); self.ms_ribbon.reload(); self.github_pane.reload(); (self.stream_pane._load_milestones() if hasattr(self.stream_pane, "_load_milestones") else None)
         info = self.telemetry.parse_config(project_dir=self.current_pdir)
         self._sync_emu_banner()
         self.emu_label.setStyleSheet(f"background: #0f172a; color: #38bdf8; border: 1px solid {ac}; padding: 10px; border-radius: 6px; font-size: 15px; font-weight: bold;")
