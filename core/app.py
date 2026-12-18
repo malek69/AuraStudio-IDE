@@ -155,14 +155,40 @@ class AuraStudioIDE(QMainWindow):
         short = name.split("(")[0].strip()
         self.emu_label.setText(f"{short}  |  {emu.upper()}  |  MC{cpu} (JIT: {'ON' if jit else 'OFF'})  |  Chip: 2 MB + {mem}")
 
+    def _load_proj_tabs(self, name, pdir, proj):
+        if isinstance(proj, dict) and proj.get("tabs"): return proj["tabs"]
+        if pdir and os.path.isfile(os.path.join(pdir, ".aurastudio.json")):
+            try:
+                with open(os.path.join(pdir, ".aurastudio.json"), encoding="utf-8") as f:
+                    t = json.load(f).get("tabs")
+                    if t: return t
+            except Exception: pass
+        for d in (self.cfg.user_profiles_dir, os.path.join(self.cfg.base_dir, "profiles")):
+            for fn in os.listdir(d) if os.path.isdir(d) else []:
+                if fn.endswith(".json"):
+                    try:
+                        with open(os.path.join(d, fn), encoding="utf-8") as f:
+                            jd = json.load(f)
+                            if jd.get("name") == name and jd.get("tabs"): return jd["tabs"]
+                    except Exception: pass
+        return None
+
     def on_project_changed(self, name):
         if not name or name not in self.registry.projects:
             return
         self.cfg.data["last_project"] = name; self.cfg.save()
         proj = self.registry.projects[name]
-        bg, ac = proj["theme"].split(";")
+        th = proj.get("theme", "#0b132b;#2563eb")
+        bg, ac = th.split(";") if ";" in th else ("#0b132b", "#2563eb")
         self.setStyleSheet(self._base_qss.replace("#0b132b", bg).replace("#2563eb", ac).replace("#38bdf8", ac))
-        self.current_pdir = self.registry.find_local_path(name); self.console.set_project_dir(self.current_pdir); self.emu_matrix.run_arch_audit(); self.stream_pane.select_for_project(name); self.ms_ribbon.reload()
+        self.current_pdir = self.registry.find_local_path(name)
+        allowed = self._load_proj_tabs(name, self.current_pdir, proj)
+        for i in range(self.tabs.count()):
+            t = self.tabs.tabText(i)
+            self.tabs.setTabVisible(i, True if t == "Config" or not allowed else (t in allowed))
+        if hasattr(self, "settings_pane") and hasattr(self.settings_pane, "load_project_editor"):
+            self.settings_pane.load_project_editor(name)
+        self.console.set_project_dir(self.current_pdir); self.emu_matrix.run_arch_audit(); self.stream_pane.select_for_project(name); self.ms_ribbon.reload()
         info = self.telemetry.parse_config(project_dir=self.current_pdir)
         self._sync_emu_banner()
         self.emu_label.setStyleSheet(f"background: #0f172a; color: #38bdf8; border: 1px solid {ac}; padding: 10px; border-radius: 6px; font-size: 15px; font-weight: bold;")

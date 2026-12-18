@@ -1,7 +1,7 @@
 import json, os, re, shutil, subprocess
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QComboBox,
-    QDoubleSpinBox, QPushButton, QMessageBox, QFileDialog, QInputDialog
+    QDoubleSpinBox, QPushButton, QCheckBox, QColorDialog, QMessageBox, QFileDialog, QInputDialog
 )
 
 class SettingsPane(QWidget):
@@ -50,6 +50,21 @@ class SettingsPane(QWidget):
         b_del = QPushButton("Usuń Projekt..."); b_del.clicked.connect(self.remove_project)
         p_row.addWidget(b_add); p_row.addWidget(b_del); lay.addLayout(p_row)
 
+        self.pe_box = QComboBox(); self.pe_box.addItems(list(self.cfg.data.get("projects", {}).keys()))
+        self.pe_box.currentTextChanged.connect(self.load_project_editor)
+        row("Edytuj Projekt (Theme/Moduły):", self.pe_box)
+        th_row = QHBoxLayout()
+        self.theme_edit = QLineEdit("#0b132b;#2563eb")
+        b_bg = QPushButton("Kolor Tła"); b_bg.clicked.connect(lambda: self._pick_col(0))
+        b_ac = QPushButton("Kolor Akcentu"); b_ac.clicked.connect(lambda: self._pick_col(1))
+        th_row.addWidget(self.theme_edit, 1); th_row.addWidget(b_bg); th_row.addWidget(b_ac); lay.addLayout(th_row)
+        mod_row = QHBoxLayout(); self.mod_chks = {}
+        for m in ["Testy Emu", "Sceny", "Warsztat", "GitHub", "Prompty"]:
+            c = QCheckBox(m); c.setChecked(True); self.mod_chks[m] = c; mod_row.addWidget(c)
+        lay.addLayout(mod_row)
+        b_sp = QPushButton("Zapisz Theme & Moduły Projektu"); b_sp.clicked.connect(self.save_project_editor)
+        lay.addWidget(b_sp)
+        if self.pe_box.count(): self.load_project_editor(self.pe_box.currentText())
         save_btn = QPushButton("Zapisz Ustawienia & Odśwież IDE"); save_btn.clicked.connect(self.save_all)
         lay.addWidget(save_btn); lay.addStretch(1)
 
@@ -135,3 +150,57 @@ class SettingsPane(QWidget):
         self.cfg.save()
         if callable(self.on_apply): self.on_apply()
         QMessageBox.information(self, "Config", "Zapisano ustawienia (PL/EN, projekty, OBS)!")
+
+    def _pick_col(self, idx):
+        parts = (self.theme_edit.text().strip() or "#0b132b;#2563eb").split(";")
+        if len(parts) < 2: parts = ["#0b132b", "#2563eb"]
+        col = QColorDialog.getColor()
+        if col.isValid():
+            parts[idx] = col.name(); self.theme_edit.setText(";".join(parts[:2]))
+
+    def _find_proj_files(self, name):
+        res = []
+        pdir = self.cfg.data.get("projects", {}).get(name, {}).get("path", "")
+        if pdir and os.path.isdir(pdir): res.append(os.path.join(pdir, ".aurastudio.json"))
+        for d in (self.cfg.user_profiles_dir, os.path.join(self.cfg.base_dir, "profiles")):
+            for fn in os.listdir(d) if os.path.isdir(d) else []:
+                fp = os.path.join(d, fn)
+                if fn.endswith(".json"):
+                    try:
+                        with open(fp, encoding="utf-8") as f:
+                            if json.load(f).get("name") == name: res.append(fp)
+                    except Exception: pass
+        return res
+
+    def load_project_editor(self, name):
+        if not name: return
+        self.pe_box.blockSignals(True)
+        if self.pe_box.findText(name) >= 0: self.pe_box.setCurrentText(name)
+        self.pe_box.blockSignals(False)
+        proj = self.cfg.data.get("projects", {}).get(name, {})
+        th = proj.get("theme", "#0b132b;#2563eb"); tabs = proj.get("tabs")
+        for fp in self._find_proj_files(name):
+            if os.path.isfile(fp):
+                try:
+                    with open(fp, encoding="utf-8") as f: jd = json.load(f)
+                    th = jd.get("theme", th); tabs = jd.get("tabs", tabs)
+                except Exception: pass
+        self.theme_edit.setText(th)
+        for m, chk in self.mod_chks.items(): chk.setChecked(True if not tabs else (m in tabs))
+
+    def save_project_editor(self):
+        name = self.pe_box.currentText()
+        if not name: return
+        th = self.theme_edit.text().strip() or "#0b132b;#2563eb"
+        tabs = [m for m, c in self.mod_chks.items() if c.isChecked()]
+        for fp in self._find_proj_files(name):
+            jd = {}
+            if os.path.isfile(fp):
+                try:
+                    with open(fp, encoding="utf-8") as f: jd = json.load(f)
+                except Exception: pass
+            jd.setdefault("name", name); jd["theme"] = th; jd["tabs"] = tabs
+            with open(fp, "w", encoding="utf-8") as f: json.dump(jd, f, indent=2, ensure_ascii=False)
+        self.cfg.data = self.cfg.load()
+        if callable(self.on_apply): self.on_apply()
+        QMessageBox.information(self, "Projekt", f"Zapisano motyw i moduły dla: {name}")

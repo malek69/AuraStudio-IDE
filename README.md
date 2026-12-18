@@ -28,3 +28,7 @@ Uniwersalne, modułowe środowisko twórcze (Low-Code / Visual Blocks) pod **Cac
 - [x] Tryb Streamera OBS (twitch.tv/maleczek69): pasek postepu, specyfikacja sprzetu, czat pomyslow widzow
 - [ ] Wizualny Kreator Misji i Edytor Filmowy Scen Wektorowych z klockow (cutscenes_vec3d/)
 <!-- AURA_STATUS_END -->
+
+## Zrzut ekranu
+
+![AuraStudio-IDE](docs/screenshots/ide_preview.png)
