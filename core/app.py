@@ -239,6 +239,8 @@ class AuraStudioIDE(QMainWindow):
             QMessageBox.information(self, "Time Machine", msg)
 
     def closeEvent(self, e):
+        m = self.cfg.data.get("layout_mode", "2 Panele")
+        self.cfg.data[f"sizes_{m}"] = self.splitter.sizes()
         self.cfg.data["dock_state"] = bytes(self.dhost.saveState()).hex(); self.cfg.save()
         self._cleanup_processes(); self.console.cleanup()
         self.chat_pane.cleanup()
@@ -277,6 +279,8 @@ class AuraStudioIDE(QMainWindow):
             self.right_dock.show()
             self.splitter.setSizes(self.cfg.data.get("sizes_3 Panele", [580, 560, 540]))
         elif mode == "Stream Twitch/YT":
+            self.stream_pane.anon_enabled = True
+            self.console.anon_mode = True
             self.chat_pane.url_edit.setEchoMode(self.chat_pane.url_edit.EchoMode.Password)
             self.web.setZoomFactor(1.35)
             pass

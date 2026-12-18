@@ -1,3 +1,4 @@
+import re, shlex, signal, subprocess
 import os
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QPlainTextEdit, QLineEdit, QPushButton, QApplication, QLabel
 from PySide6.QtCore import QProcess
@@ -20,28 +21,31 @@ class InteractiveConsolePane(QWidget):
         self.output = QPlainTextEdit()
         self.output.setReadOnly(True)
         self.output.setFont(QFont("Monospace", 10))
-        self.output.setStyleSheet("background: #060b19; color: #e2e8f0; border: 1px solid #1e293b; padding: 6px;")
+        if hasattr(self.output, "setMaximumBlockCount"): self.output.setMaximumBlockCount(4000)
+        self.output.setStyleSheet("background: #060b19; color: #e2e8f0; border: 1px solid #1e29b1;padding: 6px;")
         lay.addWidget(self.output, 1)
         ib = QHBoxLayout()
         self.cmd_input = QLineEdit()
         self.cmd_input.setFont(QFont("Monospace", 10))
-        self.cmd_input.setPlaceholderText("Wpisz lub wklej komendę bash (Enter = wykonaj)...")
+        self.cmd_input.setPlaceholderText("Wpisz lub wklej komende bash (Enter = wykonaj)...")
         self.cmd_input.returnPressed.connect(self.run_input_line)
         b1 = QPushButton("Wklej"); b1.clicked.connect(self.paste_to_input)
         b2 = QPushButton("Wykonaj"); b2.clicked.connect(self.run_input_line)
         ib.addWidget(self.cmd_input, 1); ib.addWidget(b1); ib.addWidget(b2)
         lay.addLayout(ib)
+        self._closing = False
+        self.anon_mode = False
         self.proc = QProcess(self)
         self.proc.setProcessChannelMode(QProcess.MergedChannels)
         self.proc.readyReadStandardOutput.connect(self._on_stdout)
         self.proc.finished.connect(self._on_finished)
         self._start_shell()
-
     def _resolve_cwd(self):
         d = self.get_cwd() if callable(self.get_cwd) else self.get_cwd
         return d if (d and os.path.isdir(d)) else os.path.expanduser("~")
 
     def _start_shell(self):
+        if self._closing: return
         self.cwd = self._resolve_cwd()
         self.cwd_lbl.setText(f"Katalog: {self.cwd}")
         self.proc.setWorkingDirectory(self.cwd)
@@ -49,9 +53,15 @@ class InteractiveConsolePane(QWidget):
 
     def set_project_dir(self, new_dir):
         if new_dir and os.path.isdir(new_dir) and new_dir != self.cwd:
-            self.cwd = new_dir; self.cwd_lbl.setText(f"Katalog: {new_dir}"); self.send_command(f'cd "{new_dir}" && pwd')
+            self.cwd = new_dir; self.cwd_lbl.setText(f"Katalog: {new_dir}"); self.send_command(f"cd {shlex.quote(new_dir)} && pwd")
 
     def _append_text(self, txt):
+        if getattr(self, "anon_mode", False):
+            u = os.environ.get("USER", "")
+            if u: txt = txt.replace(f"/home/{u}", "/home/amiga")
+        txt = re.sub(r'\x1b\[[0-9;?]*[a-zA-Z]', '', txt)
+        if not hasattr(self.output, "setMaximumBlockCount") and len(self.output.toPlainText()) > 250000:
+            self.output.clear()
         self.output.moveCursor(QTextCursor.End); self.output.insertPlainText(txt); self.output.moveCursor(QTextCursor.End)
 
     def _on_stdout(self):
@@ -59,6 +69,7 @@ class InteractiveConsolePane(QWidget):
         if d: self._append_text(d)
 
     def _on_finished(self):
+        if self._closing: return
         self._append_text("\n[Powłoka zakończona - restart...]\n"); self._start_shell()
 
     def send_command(self, cmd):
@@ -89,9 +100,18 @@ class InteractiveConsolePane(QWidget):
         if callable(self.send_to_chat): self.send_to_chat(QApplication.clipboard().text())
 
     def send_sigint(self):
-        if self.proc.state() == QProcess.Running: self.proc.write(bytes([3]))
+        if self.proc.state() == QProcess.Running:
+            pid = self.proc.processId()
+            if pid:
+                subprocess.run(["pkill", "-INT", "-P", str(pid)], check=False)
+                try: os.kill(pid, signal.SIGINT)
+                except Exception: pass
+            self._append_text("\n[^C]\n")
 
     def clear_output(self): self.output.clear()
 
     def cleanup(self):
-        if self.proc.state() == QProcess.Running: self.proc.terminate(); self.proc.waitForFinished(500)
+        self._closing = True
+        if self.proc.state() == QProcess.Running:
+            self.proc.terminate()
+            if not self.proc.waitForFinished(500): self.proc.kill()
