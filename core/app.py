@@ -11,7 +11,7 @@ from core.patcher import TimeMachinePatcher
 from core.config import StudioConfig
 from modules.settings_pane import SettingsPane
 from modules.twitch_overlay import TwitchOverlayManager
-from modules.stream_tools import StreamAndPromptPane, anonymize_text
+from modules.stream_tools import StreamAndPromptPane
 from core.web_bridge import WebChatBridge
 from modules.web_pane import CustomChatPane
 from modules.terminal_pane import InteractiveConsolePane
@@ -83,9 +83,9 @@ class AuraStudioIDE(QMainWindow):
         tt = QWidget(); tl = QVBoxLayout(tt)
         self.console = InteractiveConsolePane(lambda: self.current_pdir or self.ide_dir, None, self)
         self.emu_matrix = EmuMatrixPane(lambda: self.current_pdir or self.ide_dir, self.console.send_command, self)
-        tl.addWidget(self.emu_matrix); tl.addWidget(self.console, 1); self.tabs.addTab(tt, "Konsola & Testy Emu")
+        tl.addWidget(self.emu_matrix); tl.addWidget(self.console, 1); self.tabs.addTab(tt, "Testy Emu")
         self.demo_ui = DemoDirectorWidget()
-        self.tabs.addTab(self.demo_ui, "Reżyser Scen / Tech-Demo")
+        self.tabs.addTab(self.demo_ui, "Sceny")
 
         game_tab = QWidget()
         glay = QVBoxLayout(game_tab)
@@ -96,7 +96,7 @@ class AuraStudioIDE(QMainWindow):
         glay.addWidget(wb_btn)
         glay.addWidget(QLabel("Dźwięki Betty i SFX (Kliknij, aby odsłuchać):"))
         glay.addWidget(self.audio_list)
-        self.tabs.addTab(game_tab, "Warsztat Gry & Audio")
+        self.tabs.addTab(game_tab, "Warsztat")
 
         prog_tab = QWidget()
         play = QVBoxLayout(prog_tab)
@@ -111,11 +111,11 @@ class AuraStudioIDE(QMainWindow):
         play.addWidget(self.progress_view)
         play.addWidget(sync_eng_btn)
         play.addWidget(docs_btn)
-        self.tabs.addTab(prog_tab, "Postęp & GitHub")
+        self.tabs.addTab(prog_tab, "GitHub")
         self.settings_pane = SettingsPane(self.cfg, self.overlay, self._refresh_stream_overlay, self)
         self.stream_pane = StreamAndPromptPane(lambda: self.current_pdir or self.ide_dir, self.chat_pane.paste_text_into_chat, self.overlay, self)
-        self.tabs.addTab(self.stream_pane, "Stream & Prompt")
-        self.tabs.addTab(self.settings_pane, "Opcje / Config")
+        self.tabs.addTab(self.stream_pane, "Prompty")
+        self.tabs.addTab(self.settings_pane, "Config")
         ray.addWidget(self.tabs)
 
         btns = QHBoxLayout()
@@ -165,7 +165,7 @@ class AuraStudioIDE(QMainWindow):
         proj = self.registry.projects[name]
         bg, ac = proj["theme"].split(";")
         self.setStyleSheet(self._base_qss.replace("#0b132b", bg).replace("#2563eb", ac).replace("#38bdf8", ac))
-        self.current_pdir = self.registry.find_local_path(name); self.console.set_project_dir(self.current_pdir); self.emu_matrix.run_arch_audit()
+        self.current_pdir = self.registry.find_local_path(name); self.console.set_project_dir(self.current_pdir); self.emu_matrix.run_arch_audit(); self.stream_pane.select_for_project(name)
         info = self.telemetry.parse_config(project_dir=self.current_pdir)
         self.emu_label.setText(f"FS-UAE: {info['processor']}  |  JIT: {info['jit']}  |  Chip: {info['chip_ram']}  |  Fast: {info['fast_ram']}")
         self.emu_label.setStyleSheet(f"background: #0f172a; color: #38bdf8; border: 1px solid {ac}; padding: 10px; border-radius: 6px; font-size: 15px; font-weight: bold;")
