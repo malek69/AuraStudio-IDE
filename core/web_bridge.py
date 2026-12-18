@@ -1,52 +1,69 @@
 import os
 import re
+from PySide6.QtWidgets import QApplication
 from core.ai_bridge import AIBridge
 
 class WebChatBridge:
-    def __init__(self, ide_dir, get_pdir, on_done):
-        self.ide_dir = os.path.abspath(ide_dir)
+    def __init__(self, web_view, get_pdir, on_done):
+        self.web = web_view
+        self.ide_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
         self.get_pdir = get_pdir
         self.on_done = on_done
 
     def _clean_code(self, code):
         code = code.replace("\ufeff", "").replace("\xa0", " ").replace("\u200b", "")
-        fence = chr(96) * 3
         lines = code.strip("\r\n").splitlines()
-        if lines and lines[0].lstrip().startswith(fence):
+        if lines and lines[0].lstrip().startswith("```"):
             lines = lines[1:]
-        if lines and lines[-1].strip() == fence:
+        if lines and lines[-1].strip() == "```":
             lines = lines[:-1]
-        nl = chr(10)
-        return nl.join(lines) + (nl if lines else "")
+        return "\n".join(lines) + ("\n" if lines else "")
 
     def _resolve_target_dir(self, rel, default_pdir):
         clean_rel = rel.lstrip("/\\")
-        ide_candidate = os.path.join(self.ide_dir, clean_rel)
-        proj_candidate = os.path.join(default_pdir, clean_rel)
-        if os.path.exists(ide_candidate) and not os.path.exists(proj_candidate):
+        if os.path.exists(os.path.join(self.ide_dir, clean_rel)) and not os.path.exists(os.path.join(default_pdir, clean_rel)):
             return self.ide_dir
         return default_pdir
+
+    def pull_from_chat(self, take_last_only=False):
+        self.apply_from_chat(take_last_only)
+
+    def apply_from_chat(self, take_last_only=False):
+        sel = self.web.selectedText() if self.web else ""
+        if sel and "<<<AURA_FILE" in sel:
+            self._parse_and_save(sel, take_last_only)
+            return
+        if self.web and self.web.page():
+            self.web.page().toPlainText(lambda txt: self._on_page_text(txt, take_last_only))
+        else:
+            self._parse_and_save(QApplication.clipboard().text() or "", take_last_only)
+
+    def _on_page_text(self, txt, take_last_only):
+        if txt and "<<<AURA_FILE" in txt:
+            self._parse_and_save(txt, take_last_only)
+        else:
+            self._parse_and_save(QApplication.clipboard().text() or "", take_last_only)
 
     def _parse_and_save(self, txt, take_last_only=False):
         pdir = self.get_pdir() if callable(self.get_pdir) else self.get_pdir
         if not pdir or not os.path.isdir(pdir):
             pdir = self.ide_dir
-        txt = txt.replace("\ufeff", "").replace("\xa0", " ").replace("\u200b", "")
+        txt = (txt or "").replace("\ufeff", "").replace("\xa0", " ").replace("\u200b", "")
         matches = re.findall(r'<<<AURA_FILE\s+path=["“”]([^"“”]+)["“”]>>>\s*\n?(.*?)<<<END_FILE>>>', txt, re.S)
         if not matches:
             self.on_done(False, "Brak znacznika <<<AURA_FILE>>> w czacie ani w schowku.")
             return
         if take_last_only:
             matches = [matches[-1]]
-        results, all_ok, touched_dirs = [], True, set()
+        results, all_ok, touched = [], True, set()
         for rel, raw_code in matches:
-            target_dir = self._resolve_target_dir(rel, pdir)
-            ok, msg = AIBridge(target_dir).write_clean_file(rel, self._clean_code(raw_code), auto_push=False)
+            tdir = self._resolve_target_dir(rel, pdir)
+            ok, msg = AIBridge(tdir).write_clean_file(rel, self._clean_code(raw_code), auto_push=False)
             if ok:
-                touched_dirs.add(target_dir)
+                touched.add(tdir)
             else:
                 all_ok = False
-            results.append(f"[{os.path.basename(target_dir)}] {rel}: {msg}")
-        for d in touched_dirs:
+            results.append(f"[{os.path.basename(tdir)}] {rel}: {msg}")
+        for d in touched:
             AIBridge(d).sync_remote()
-        self.on_done(all_ok, chr(10).join(results))
+        self.on_done(all_ok, "\n".join(results))
