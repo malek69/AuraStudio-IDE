@@ -120,7 +120,7 @@ class AuraStudioIDE(QMainWindow):
 
         self.mid_pane = right; self.right_dock = QWidget(); self.rd_lay = QVBoxLayout(self.right_dock); self.rd_lay.setContentsMargins(6,6,6,6)
         splitter.addWidget(right); splitter.addWidget(self.right_dock)
-        self.term_tab_lay = tlay
+        self.term_tab_lay = tl
         self.setCentralWidget(splitter)
         self.current_pdir = None
         self.current_diffs = []
