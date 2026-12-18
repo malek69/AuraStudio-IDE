@@ -118,6 +118,27 @@ class EmuMatrixPane(QWidget):
             if c and os.path.isfile(c): return c
         return os.path.expanduser("~/AMULET/AMULET")
 
+    def _audit_slave_hunk(self, path):
+        with open(path, "rb") as f: d = f.read()
+        if len(d) < 20 or struct.unpack(">I", d[:4])[0] != 0x3F3: return (b"\x00\x00\x03\xec" in d, b"\x4e\x7a" in d or b"\x4e\x7b" in d)
+        pos = 8; _, first, last = struct.unpack(">III", d[pos:pos+12]); pos += 12 + (last - first + 1) * 4
+        reloc = mvc = False
+        while pos + 4 <= len(d):
+            ht = struct.unpack(">I", d[pos:pos+4])[0] & 0x3FFFFFFF; pos += 4
+            if ht in (0x3E9, 0x3EA):
+                sz = struct.unpack(">I", d[pos:pos+4])[0] * 4; pos += 4; body = d[pos:pos+sz]; pos += sz
+                if ht == 0x3E9 and any(struct.unpack(">H", body[i:i+2])[0] in (0x4E7A, 0x4E7B) for i in range(0, len(body)-1, 2)): mvc = True
+            elif ht == 0x3EB: pos += 4
+            elif ht == 0x3EC:
+                reloc = True
+                while pos + 4 <= len(d):
+                    cnt = struct.unpack(">I", d[pos:pos+4])[0]; pos += 4
+                    if cnt == 0: break
+                    pos += 4 + cnt * 4
+            elif ht == 0x3F2: continue
+            else: break
+        return reloc, mvc
+
     def run_arch_audit(self):
         pdir = self.get_pdir(); art = self._find_artifact(pdir, True) or self._find_artifact(pdir, False)
         if not art:
@@ -126,7 +147,7 @@ class EmuMatrixPane(QWidget):
         sz = os.path.getsize(art) / 1048576; warns = []; unp = sz; slaves = []; has_ss1 = False
         self._set_badge("art", "PACZKA", f"{os.path.basename(art)} ({sz:.1f}M)", "ok")
         if art.lower().endswith(".lha"):
-            tmp = "/tmp/aura_audit_lha"; shutil.rmtree(tmp, ignore_errors=True); os.makedirs(tmp, exist_ok=True)
+            tmp = tempfile.mkdtemp(prefix="aura_audit_")
             subprocess.run(["lha", "x", "-q", art], cwd=tmp, check=False); tb = 0
             for r, _, fs in os.walk(tmp):
                 for f in fs:
@@ -138,9 +159,9 @@ class EmuMatrixPane(QWidget):
             if not slaves: warns.append("BLAD WHDLoad: Brak pliku .slave!")
             sl_ok = bool(slaves)
             for sl in slaves:
-                d = open(sl, "rb").read()
-                if b"\x00\x00\x03\xec" in d: warns.append(f"BLAD: {os.path.basename(sl)} zawiera HUNK_RELOC32!"); sl_ok = False
-                if b"\x4e\x7a" in d or b"\x4e\x7b" in d: warns.append(f"UWAGA: {os.path.basename(sl)} zawiera movec!"); sl_ok = False
+                reloc, mvc = self._audit_slave_hunk(sl)
+                if reloc: warns.append(f"BLAD: {os.path.basename(sl)} zawiera HUNK_RELOC32!"); sl_ok = False
+                if mvc: warns.append(f"UWAGA: {os.path.basename(sl)} zawiera movec w HUNK_CODE!"); sl_ok = False
             shutil.rmtree(tmp, ignore_errors=True)
             self._set_badge("slave", ".SLAVE HUNK", "CZYSTY" if sl_ok else "BLAD", "ok" if sl_ok else "err")
             self._set_badge("whd", "WHDBOOT", "BRAK SS1" if not has_ss1 else "MA SS1!", "ok" if not has_ss1 else "err")

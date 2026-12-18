@@ -23,6 +23,7 @@ class InteractiveConsolePane(QWidget):
         self.output.setFont(QFont("Monospace", 10))
         if hasattr(self.output, "setMaximumBlockCount"): self.output.setMaximumBlockCount(4000)
         self.output.setStyleSheet("background: #060b19; color: #e2e8f0; border: 1px solid #1e29b1;padding: 6px;")
+        if hasattr(self.output, "setMaximumBlockCount"): self.output.setMaximumBlockCount(4000)
         lay.addWidget(self.output, 1)
         ib = QHBoxLayout()
         self.cmd_input = QLineEdit()
@@ -59,7 +60,7 @@ class InteractiveConsolePane(QWidget):
         if getattr(self, "anon_mode", False):
             u = os.environ.get("USER", "")
             if u: txt = txt.replace(f"/home/{u}", "/home/amiga")
-        txt = re.sub(r'\x1b\[[0-9;?]*[a-zA-Z]', '', txt)
+        txt = re.sub(r'\x1b(?:\[[0-9;?]*[a-zA-Z]|\][^\x07]*\x07)', '', txt).replace('\r', '')
         if not hasattr(self.output, "setMaximumBlockCount") and len(self.output.toPlainText()) > 250000:
             self.output.clear()
         self.output.moveCursor(QTextCursor.End); self.output.insertPlainText(txt); self.output.moveCursor(QTextCursor.End)
