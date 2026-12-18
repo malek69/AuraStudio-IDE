@@ -1,6 +1,6 @@
 import os, json, shlex, shutil, subprocess
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, QComboBox, QPushButton, QTextEdit, QCheckBox, QLineEdit, QInputDialog, QMessageBox)
+from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, QComboBox, QButtonGroup, QPushButton, QTextEdit, QCheckBox, QLineEdit, QInputDialog, QMessageBox)
 
 PROFILES = {
     "THEA1200 Stock v1.0.0 (Amiberry)": ("amiberry", "68040", True, "7680", "--autoload {art} -G"),
@@ -29,14 +29,19 @@ class EmuMatrixPane(QWidget):
         b_sv = QPushButton("Zapisz Szablon"); b_sv.clicked.connect(self.save_template)
         b_dl = QPushButton("Usuń"); b_dl.clicked.connect(self.delete_template)
         r1.addWidget(self.prof_box, 1); r1.addWidget(b_sv); r1.addWidget(b_dl); lay.addLayout(r1)
-        r2 = QHBoxLayout()
-        self.emu_box = QComboBox(); self.emu_box.addItems(["amiberry", "amulet", "fsuae", "retroarch", "custom"])
-        self.cpu_box = QComboBox(); self.cpu_box.addItems(["68020", "68030", "68040", "68060"])
+        st_btn = "QPushButton{background:#0f172a;color:#cbd5e1;border:1px solid #334155;border-radius:5px;padding:4px 8px;font-weight:bold;}QPushButton:checked{background:#2563eb;color:#ffffff;border:1px solid #38bdf8;}"
+        r_emu = QHBoxLayout(); r_emu.addWidget(QLabel("Emulator:")); self.emu_btns = {}
+        for eid, elbl in [("amiberry", "Amiberry"), ("amulet", "AMULET 0.4.4"), ("fsuae", "FS-UAE"), ("retroarch", "RetroArch"), ("custom", "Własny")]:
+            b = QPushButton(elbl); b.setCheckable(True); b.setStyleSheet(st_btn); b.clicked.connect(lambda _, x=eid: self._pick_emu(x))
+            self.emu_btns[eid] = b; r_emu.addWidget(b, 1)
+        lay.addLayout(r_emu)
+        r2 = QHBoxLayout(); r2.addWidget(QLabel("CPU:")); self.cpu_btns = {}
+        for cid in ["68020", "68030", "68040", "68060"]:
+            b = QPushButton(cid); b.setCheckable(True); b.setStyleSheet(st_btn); b.clicked.connect(lambda _, x=cid: self._pick_cpu(x))
+            self.cpu_btns[cid] = b; r2.addWidget(b)
         self.ram_box = QComboBox(); self.ram_box.addItems(["4096", "7680", "8192", "32768"])
         self.chk_jit = QCheckBox("JIT"); self.chk_fs = QCheckBox("Fullscreen"); self.chk_aud = QCheckBox("Auto-Audyt"); self.chk_aud.setChecked(True)
-        for lbl, w in [("Emu:", self.emu_box), ("CPU:", self.cpu_box), ("Fast:", self.ram_box)]:
-            r2.addWidget(QLabel(lbl)); r2.addWidget(w)
-        r2.addWidget(self.chk_jit); r2.addWidget(self.chk_fs); r2.addWidget(self.chk_aud); lay.addLayout(r2)
+        r2.addWidget(QLabel("Fast:")); r2.addWidget(self.ram_box); r2.addWidget(self.chk_jit); r2.addWidget(self.chk_fs); r2.addWidget(self.chk_aud); lay.addLayout(r2)
         r3 = QHBoxLayout(); r3.addWidget(QLabel("Opcje / Binarka:"))
         self.extra_inp = QLineEdit(); self.extra_inp.setPlaceholderText("Dodatkowe flagi lub sciezka np. /opt/amulet/amulet {art}")
         b1 = QPushButton("Audyt THEA1200"); b1.clicked.connect(self.run_arch_audit)
@@ -60,12 +65,18 @@ class EmuMatrixPane(QWidget):
             out[name] = (it.get("emu", "custom"), it.get("cpu", "68040"), bool(it.get("jit", True)), str(it.get("fast", "7680")), it.get("cmd", ""))
         return out
 
+    def _pick_emu(self, eid):
+        self._cur_emu = eid
+        for k, b in self.emu_btns.items(): b.setChecked(k == eid)
+    def _pick_cpu(self, cid):
+        self._cur_cpu = cid
+        for k, b in self.cpu_btns.items(): b.setChecked(k == cid)
     def _on_prof(self, name):
         p = self.get_all_profiles().get(name)
         if not p: return
         emu, cpu, jit_b, fast, extra = p
-        if self.emu_box.findText(emu) >= 0: self.emu_box.setCurrentText(emu)
-        if self.cpu_box.findText(cpu) >= 0: self.cpu_box.setCurrentText(cpu)
+        self._pick_emu(emu if emu in self.emu_btns else "custom")
+        self._pick_cpu(cpu if cpu in self.cpu_btns else "68040")
         if self.ram_box.findText(str(fast)) >= 0: self.ram_box.setCurrentText(str(fast))
         self.chk_jit.setChecked(bool(jit_b)); self.chk_fs.setChecked("-G" in extra or "--fullscreen" in extra)
         self.extra_inp.setText(extra); self.info_box.setPlainText(f"[SZABLON] {name}\nEmu: {emu} | CPU: {cpu} | Fast: {fast} KB | JIT: {jit_b}\n\n{ARCH_RULES}")
@@ -75,7 +86,7 @@ class EmuMatrixPane(QWidget):
         if not ok or not name.strip(): return
         fp = self._cfg_path(); os.makedirs(os.path.dirname(fp), exist_ok=True)
         cfg = json.load(open(fp, encoding="utf-8")) if os.path.isfile(fp) else {}
-        cfg.setdefault("custom_emus", {})[name.strip()] = {"emu": self.emu_box.currentText(), "cpu": self.cpu_box.currentText(), "jit": self.chk_jit.isChecked(), "fast": self.ram_box.currentText(), "cmd": self.extra_inp.text().strip()}
+        cfg.setdefault("custom_emus", {})[name.strip()] = {"emu": getattr(self, "_cur_emu", "amiberry"), "cpu": getattr(self, "_cur_cpu", "68040"), "jit": self.chk_jit.isChecked(), "fast": self.ram_box.currentText(), "cmd": self.extra_inp.text().strip()}
         with open(fp, "w", encoding="utf-8") as f: json.dump(cfg, f, indent=2, ensure_ascii=False)
         self.prof_box.clear(); self.prof_box.addItems(list(self.get_all_profiles().keys())); self.prof_box.setCurrentText(name.strip())
 
@@ -143,7 +154,7 @@ class EmuMatrixPane(QWidget):
 
     def launch_selected_test(self):
         if self.chk_aud.isChecked(): self.run_arch_audit()
-        pdir = self.get_pdir(); emu = self.emu_box.currentText(); cpu = self.cpu_box.currentText()
+        pdir = self.get_pdir(); emu = getattr(self, "_cur_emu", "amiberry"); cpu = getattr(self, "_cur_cpu", "68040")
         jit = "1" if self.chk_jit.isChecked() else "0"; fast = self.ram_box.currentText(); extra = self.extra_inp.text().strip()
         art = self._find_artifact(pdir, emu in ("amiberry", "retroarch"))
         if not art: self.info_box.setPlainText("Brak pliku .lha/.zip do uruchomienia."); return
