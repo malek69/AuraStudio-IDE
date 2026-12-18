@@ -7,7 +7,7 @@ class GitHubDocsManager:
     def suggest_next_version(self, project_dir):
         cl = os.path.join(project_dir, "CHANGELOG.md")
         if os.path.exists(cl):
-            m = re.search(r"##\s*\[v?(\d+)\.(\d+)\.(\d+)\]", open(cl, encoding="utf-8").read())
+            m = re.search(r"##\s*\[v?(\d+)\.(\d+)\.(\d+)\]", open(cl, encoding="utf-8", errors="ignore").read())
             if m: return f"v{m.group(1)}.{m.group(2)}.{int(m.group(3)) + 1}"
         res = subprocess.run(["git", "tag", "--sort=-v:refname"], cwd=project_dir, capture_output=True, text=True)
         for ln in res.stdout.splitlines():
@@ -28,7 +28,7 @@ class GitHubDocsManager:
         commits = self.summarize_recent_commits(project_dir)
         for fname, title, notes in [("CHANGELOG.md", "# Changelog", notes_pl or commits), ("CHANGELOG_EN.md", "# Changelog (EN)", notes_en or commits)]:
             path = os.path.join(project_dir, fname)
-            old = open(path, "r", encoding="utf-8").read() if os.path.exists(path) else ""
+            old = open(path, "r", encoding="utf-8", errors="ignore").read() if os.path.exists(path) else ""
             body = old[len(title):].lstrip("\r\n") if old.startswith(title) else old.lstrip("\r\n")
             with open(path, "w", encoding="utf-8") as f:
                 f.write(f"{title}\n\n## [{version}] - {today}\n\n{notes.strip()}\n\n{body}".rstrip() + "\n")
@@ -41,7 +41,7 @@ class GitHubDocsManager:
         lines = [f"- [{'x' if x['done'] else ' '}] {x['text']}" for x in items] or ["- [ ] Brak kamieni milowych"]
         block = f"<!-- AURA_STATUS_START -->\n## Status Projektu ({pct}% - {done}/{tot})\n\n" + "\n".join(lines) + "\n<!-- AURA_STATUS_END -->"
         readme = os.path.join(project_dir, "README.md")
-        cur = open(readme, "r", encoding="utf-8").read() if os.path.exists(readme) else f"# {project_name}\n\n"
+        cur = open(readme, "r", encoding="utf-8", errors="ignore").read() if os.path.exists(readme) else f"# {project_name}\n\n"
         if "<!-- AURA_STATUS_START -->" in cur and "<!-- AURA_STATUS_END -->" in cur:
             new_txt = cur.split("<!-- AURA_STATUS_START -->")[0] + block + cur.split("<!-- AURA_STATUS_END -->")[1]
         else:

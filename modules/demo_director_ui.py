@@ -66,7 +66,7 @@ class DemoDirectorWidget(QWidget):
         if not self.project_dir or not rel_path: return
         fp = os.path.join(self.project_dir, rel_path)
         if os.path.isfile(fp):
-            lines = open(fp, encoding="utf-8", errors="ignore").read().splitlines()
+            with open(fp, encoding="utf-8", errors="ignore") as f: lines = f.read().splitlines()
             self.code_preview.setPlainText("\n".join(lines[:45]))
             self.info_lbl.setText(f"Moduł: {rel_path} ({len(lines)} linii)")
             if os.path.basename(self.project_dir) == "AuraStudio-IDE":
