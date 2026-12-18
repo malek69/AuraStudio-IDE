@@ -248,21 +248,14 @@ class AuraStudioIDE(QMainWindow):
             self.right_dock.show()
             self.splitter.setSizes(self.cfg.data.get("sizes_3 Panele", [580, 560, 540]))
         elif mode == "Stream Twitch/YT":
-            self.stream_pane.anon_enabled = True
-            self.console.anon_mode = False
-            self.web.setZoomFactor(1.35)
             self.chat_pane.url_edit.setEchoMode(self.chat_pane.url_edit.EchoMode.Password)
-            self.console.cwd_lbl.setText(anonymize_text(self.console.cwd_lbl.text()))
+            self.web.setZoomFactor(1.35)
             self.rd_lay.addWidget(self.console)
             self.right_dock.show()
             self.resize(1600, 900)
             self.splitter.setSizes(self.cfg.data.get("sizes_Stream Twitch/YT", [540, 520, 540]))
             self.overlay.update_overlay(self.project_box.currentText(), self.cfg.data.get("stream_task", "Stream Dev"), self.emu_label.text())
         else:
-            self.stream_pane.anon_enabled = False
-        self.console.anon_mode = False
-        self.web.setZoomFactor(1.25)
-            self.chat_pane.url_edit.setEchoMode(self.chat_pane.url_edit.EchoMode.Normal)
             self.term_tab_lay.addWidget(self.console, 1)
             self.right_dock.hide()
             self.splitter.setSizes(self.cfg.data.get("sizes_2 Panele", [840, 840]))
