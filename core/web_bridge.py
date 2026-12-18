@@ -4,6 +4,8 @@ from PySide6.QtWidgets import QApplication
 from core.ai_bridge import AIBridge
 
 class WebChatBridge:
+    DIGNORE = {"sciezza/plik.py", "sciezka/plik.py"}
+
     def __init__(self, web_view, get_pdir, on_done):
         self.web = web_view
         self.ide_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -50,14 +52,22 @@ class WebChatBridge:
             pdir = self.ide_dir
         txt = (txt or "").replace("\ufeff", "").replace("\xa0", " ").replace("\u200b", "")
         matches = re.findall(r'<<<AURA_FILE\s+path=["“”]([^"“”]+)["“”]>>>\s*\n?(.*?)<<<END_FILE>>>', txt, re.S)
+        matches = [(r, c) for r, c in matches if r.strip() not in self.DIGNORE]
         if not matches:
             self.on_done(False, "Brak znacznika <<<AURA_FILE>>> w czacie ani w schowku.")
             return
         if take_last_only:
             matches = [matches[-1]]
-        results, all_ok, touched = [], True, set()
+        dedup = {}
         for rel, raw_code in matches:
             tdir = self._resolve_target_dir(rel, pdir)
+            key = (tdir, os.path.normpath(rel.lstrip("/\\")))
+            if key in dedup:
+                del dedup[key]
+            dedup[key] = (tdir, rel.strip(), raw_code)
+        skipped = len(matches) - len(dedup)
+        results, all_ok, touched = [], True, set()
+        for tdir, rel, raw_code in dedup.values():
             ok, msg = AIBridge(tdir).write_clean_file(rel, self._clean_code(raw_code), auto_push=False)
             if ok:
                 touched.add(tdir)
@@ -66,4 +76,6 @@ class WebChatBridge:
             results.append(f"[{os.path.basename(tdir)}] {rel}: {msg}")
         for d in touched:
             AIBridge(d).sync_remote()
+        if skipped:
+            results.append(f"(Pominięto {skipped} starszych duplikatów z historii czatu)")
         self.on_done(all_ok, "\n".join(results))
