@@ -53,6 +53,7 @@ class AuraStudioIDE(QMainWindow):
         splitter = self.splitter
         self.chat_pane = CustomChatPane(self)
         self.web = self.chat_pane.web
+        self.web.setZoomFactor(1.25)
         self.bridge = WebChatBridge(self.web, lambda: self.current_pdir or self.ide_dir, self.on_bridge_done)
         splitter.addWidget(self.chat_pane)
 
@@ -118,7 +119,7 @@ class AuraStudioIDE(QMainWindow):
         ray.addWidget(self.tabs)
 
         btns = QHBoxLayout()
-        for label, fn in [("Wklej do Konsoli", lambda: (self.tabs.setCurrentIndex(0), self.console.paste_and_run())), ("Zastosuj z Czatu", self.bridge.pull_from_chat), ("Uruchom Emu", self.run_build), ("THEA1200 USB", self.deploy_usb), ("Cofnij (Git)", self.undo_last), ("Import .sh", self.import_sh)]:
+        for label, fn in [("Wklej do Konsoli", lambda: (self.tabs.setCurrentIndex(0), self.console.paste_and_run())), ("Zastosuj z Czatu", self.bridge.pull_from_chat), ("Uruchom App Amiga", self.emu_matrix.launch_selected_test), ("Uruchom Build", self.run_build), ("THEA1200 USB", self.deploy_usb), ("Cofnij (Git)", self.undo_last), ("Import .sh", self.import_sh)]:
             b = QPushButton(label)
             b.clicked.connect(fn)
             btns.addWidget(b)
@@ -239,6 +240,8 @@ class AuraStudioIDE(QMainWindow):
     def apply_layout_mode(self, mode):
         self.cfg.data["layout_mode"] = mode
         self.stream_pane.anon_enabled = False
+        self.console.anon_mode = False
+        self.web.setZoomFactor(1.25)
         self.chat_pane.url_edit.setEchoMode(self.chat_pane.url_edit.EchoMode.Normal)
         if mode == "3 Panele":
             self.rd_lay.addWidget(self.console)
@@ -246,6 +249,8 @@ class AuraStudioIDE(QMainWindow):
             self.splitter.setSizes(self.cfg.data.get("sizes_3 Panele", [580, 560, 540]))
         elif mode == "Stream Twitch/YT":
             self.stream_pane.anon_enabled = True
+            self.console.anon_mode = True
+            self.web.setZoomFactor(1.35)
             self.chat_pane.url_edit.setEchoMode(self.chat_pane.url_edit.EchoMode.Password)
             self.console.cwd_lbl.setText(anonymize_text(self.console.cwd_lbl.text()))
             self.rd_lay.addWidget(self.console)
@@ -255,6 +260,8 @@ class AuraStudioIDE(QMainWindow):
             self.overlay.update_overlay(self.project_box.currentText(), self.cfg.data.get("stream_task", "Stream Dev"), self.emu_label.text())
         else:
             self.stream_pane.anon_enabled = False
+        self.console.anon_mode = False
+        self.web.setZoomFactor(1.25)
             self.chat_pane.url_edit.setEchoMode(self.chat_pane.url_edit.EchoMode.Normal)
             self.term_tab_lay.addWidget(self.console, 1)
             self.right_dock.hide()
