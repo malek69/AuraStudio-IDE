@@ -176,7 +176,7 @@ class AuraStudioIDE(QMainWindow):
         self.emu_label.setStyleSheet(f"background: #0f172a; color: #38bdf8; border: 1px solid {ac}; padding: 10px; border-radius: 6px; font-size: 15px; font-weight: bold;")
         eng_dir = self.registry.find_local_path("Aura3D AGA Engine")
         self.current_diffs = self.tracker.compare_game_with_engine(self.current_pdir, eng_dir) if proj.get("engine_sync") else []
-        self.drift_ui.refresh(self.current_pdir, eng_dir)
+        if hasattr(self, "drift_ui"): self.drift_ui.refresh(self.current_pdir, eng_dir)
         self.github_pane.reload()
         self.demo_ui.load_project(self.current_pdir)
         self.audio_list.clear()
