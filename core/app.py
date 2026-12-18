@@ -19,7 +19,7 @@ from modules.terminal_pane import InteractiveConsolePane
 from modules.emu_matrix import EmuMatrixPane, PROFILES
 from modules.thea1200_deploy import Thea1200Deployer
 from modules.emu_telemetry import EmuTelemetry
-from modules.github_docs import GitHubDocsManager
+from modules.github_docs import GitHubDocsManager, GitHubPane
 from modules.audio_player import AmigaAudioManager
 from modules.demo_director_ui import DemoDirectorWidget
 from modules.drift_ui import DriftSyncWidget
@@ -104,21 +104,8 @@ class AuraStudioIDE(QMainWindow):
 
         prog_tab = QWidget()
         play = QVBoxLayout(prog_tab)
-        self.drift_ui = DriftSyncWidget()
-        play.addWidget(self.drift_ui, 2)
-        self.progress_view = QTextEdit()
-        self.progress_view.setReadOnly(True)
-        sync_eng_btn = QPushButton("Przenieś Zmiany do Silnika (Aura3D)")
-        sync_eng_btn.clicked.connect(self.sync_engine_diffs)
-        docs_btn = QPushButton("Generuj CHANGELOG (PL+EN)")
-        docs_btn.clicked.connect(self.generate_docs)
-        rm_btn = QPushButton("Aktualizuj README & ROADMAP + Push")
-        rm_btn.clicked.connect(self.sync_readme_docs)
-        play.addWidget(self.progress_view)
-        play.addWidget(sync_eng_btn)
-        play.addWidget(docs_btn)
-        play.addWidget(rm_btn)
-        self.tabs.addTab(prog_tab, "GitHub")
+        self.github_pane = GitHubPane(lambda: self.current_pdir or self.ide_dir, lambda: self.project_box.currentText(), self)
+        self.tabs.addTab(self.github_pane, "GitHub")
         self.settings_pane = SettingsPane(self.cfg, self.overlay, self._refresh_stream_overlay, self)
         self.stream_pane = StreamAndPromptPane(lambda: self.current_pdir or self.ide_dir, self.chat_pane.paste_text_into_chat, self.overlay, self.ms_ribbon.reload, self)
         self.ms_ribbon.on_sync = self.stream_pane._load_milestones
@@ -190,7 +177,7 @@ class AuraStudioIDE(QMainWindow):
         eng_dir = self.registry.find_local_path("Aura3D AGA Engine")
         self.current_diffs = self.tracker.compare_game_with_engine(self.current_pdir, eng_dir) if proj.get("engine_sync") else []
         self.drift_ui.refresh(self.current_pdir, eng_dir)
-        self.progress_view.setPlainText(self.docs.get_progress_summary(self.current_pdir))
+        self.github_pane.reload()
         self.demo_ui.load_project(self.current_pdir)
         self.audio_list.clear()
         for a in self.audio.scan_audio(self.current_pdir):
