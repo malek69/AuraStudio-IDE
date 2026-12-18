@@ -1,6 +1,6 @@
 import os, json
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLineEdit, QPushButton, QApplication
-from PySide6.QtCore import QUrl
+from PySide6.QtCore import QTimer, QUrl
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWebEngineCore import QWebEngineProfile, QWebEnginePage, QWebEngineSettings
 
@@ -41,10 +41,15 @@ class CustomChatPane(QWidget):
         st = self.web.settings()
         st.setAttribute(QWebEngineSettings.JavascriptCanAccessClipboard, True)
         st.setAttribute(QWebEngineSettings.JavascriptCanPaste, True)
+        st.setAttribute(QWebEngineSettings.FocusOnNavigationEnabled, True)
+        self.page.featurePermissionRequested.connect(self._on_perm)
 
         self.web.urlChanged.connect(self._on_url_changed)
         self.web.setUrl(QUrl(self.url_edit.text()))
         lay.addWidget(self.web, 1)
+
+    def _on_perm(self, url, feat):
+        self.page.setFeaturePermission(url, feat, QWebEnginePage.PermissionPolicy.PermissionGrantedByUser)
 
     def _on_url_changed(self, u):
         url_str = u.toString()
@@ -65,11 +70,25 @@ class CustomChatPane(QWidget):
             QApplication.clipboard().setText(sel)
 
     def paste_text_into_chat(self, txt):
-        if not txt:
-            return
+        if not txt: return
         QApplication.clipboard().setText(txt)
         self.web.setFocus()
-        self.web.triggerPageAction(QWebEnginePage.Paste)
+        js = "(() => { for (const s of ['rich-textarea [contenteditable=\"true\"]', 'div[contenteditable=\"true\"][role=\"textbox\"]', 'textarea', '[contenteditable=\"true\"]']) { const el = [...document.querySelectorAll(s)].reverse().find(e => e.offsetParent !== null); if (el) { el.click(); el.focus(); return true; } } return false; })()"
+        self.web.page().runJavaScript(js, lambda _: QTimer.singleShot(60, lambda: self.web.triggerPageAction(QWebEnginePage.Paste)))
+
+    def get_last_turn_commands(self, cb):
+        sel = self.web.selectedText().strip()
+        if sel: cb(sel); return
+        js = """(() => {
+            const turns = [...document.querySelectorAll('model-response, [data-message-author-role="model"], [data-message-author-role="assistant"], .model-response-text')];
+            const root = turns.length ? turns[turns.length - 1] : document.body;
+            const codes = [...root.querySelectorAll('pre code, pre')]
+                .filter(el => !el.closest('pre') || el.tagName === 'CODE')
+                .map(el => el.innerText.trim())
+                .filter(t => t && !t.includes('<<<AURA_FILE'));
+            return [...new Set(codes)].join('\n');
+        })()"""
+        self.web.page().runJavaScript(js, lambda res: cb((res or "").strip()))
 
     def cleanup(self):
         self.web.setPage(None)

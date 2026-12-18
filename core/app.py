@@ -109,7 +109,7 @@ class AuraStudioIDE(QMainWindow):
         self.d1 = _dk(tr(self.cfg,"docks")[0], self.ms_ribbon, Qt.TopDockWidgetArea); self.d2 = _dk(tr(self.cfg,"docks")[1], self.tabs, Qt.TopDockWidgetArea); self.dhost.splitDockWidget(self.d1, self.d2, Qt.Horizontal); self.d3 = _dk(tr(self.cfg,"docks")[2], self.console, Qt.BottomDockWidgetArea); ray.addWidget(self.dhost, 1); self.dhost.resizeDocks([self.d1, self.d2], [290, 560], Qt.Horizontal); self.dhost.resizeDocks([self.d1, self.d3], [320, 420], Qt.Vertical)
 
         cb = QHBoxLayout()
-        for l, f in [("Wklej do Konsoli", self.console.paste_and_run), ("Wklej wynik do Czatu", self.console.push_output_to_chat), ("Zastosuj z Czatu", self.bridge.pull_from_chat), ("Cofnij (Git)", self.undo_last)]: b=QPushButton(l); b.clicked.connect(f); cb.addWidget(b)
+        for l, f in [("Wklej do Konsoli", self.console.paste_and_run), ("Wykonaj ODP AI", lambda: self.chat_pane.get_last_turn_commands(self.console.send_command)), ("Wklej wynik do Czatu", self.console.push_output_to_chat), ("Zastosuj z Czatu", self.bridge.pull_from_chat), ("Cofnij (Git)", self.undo_last)]: b=QPushButton(l); b.clicked.connect(f); cb.addWidget(b)
         llay.addLayout(cb); pb = QHBoxLayout()
         for l, f in [("Uruchom App Amiga", self.emu_matrix.launch_selected_test), ("Uruchom Build", self.run_build), ("THEA1200 USB", self.deploy_usb)]: b=QPushButton(l); b.clicked.connect(f); pb.addWidget(b)
         ray.addLayout(pb)
@@ -163,7 +163,7 @@ class AuraStudioIDE(QMainWindow):
                     t = json.load(f).get("tabs")
                     if t: return t
             except Exception: pass
-        for d in (self.cfg.user_profiles_dir, os.path.join(self.cfg.base_dir, "profiles")):
+        for d in (getattr(self.cfg, "user_profiles_dir", os.path.expanduser("~/.aurastudio/profiles")), os.path.join(self.cfg.base_dir, "profiles")):
             for fn in os.listdir(d) if os.path.isdir(d) else []:
                 if fn.endswith(".json"):
                     try:

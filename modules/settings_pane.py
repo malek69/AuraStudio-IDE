@@ -118,8 +118,8 @@ class SettingsPane(QWidget):
         cmd, ok2 = QInputDialog.getText(self, "Komenda Build", "Polecenie budowania (opcjonalnie):", text="make")
         if not ok2: return
         slug = re.sub(r"[^a-zA-Z0-9_-]+", "_", name.strip().lower())
-        os.makedirs(self.cfg.user_profiles_dir, exist_ok=True)
-        fp = os.path.join(self.cfg.user_profiles_dir, f"{slug}.json")
+        os.makedirs(getattr(self.cfg, "user_profiles_dir", os.path.expanduser("~/.aurastudio/profiles")), exist_ok=True)
+        fp = os.path.join(getattr(self.cfg, "user_profiles_dir", os.path.expanduser("~/.aurastudio/profiles")), f"{slug}.json")
         data = {"name": name.strip(), "path": folder, "theme": "#0b132b;#2563eb", "build_cmd": cmd.strip() or "echo OK", "enabled": True}
         self._register_repo(folder, name.strip(), cmd.strip())
         QMessageBox.information(self, "Projekty", f"Dodano projekt: {name.strip()}")
@@ -129,7 +129,7 @@ class SettingsPane(QWidget):
         if not names: return
         name, ok = QInputDialog.getItem(self, "Usuń projekt", "Wybierz projekt do usunięcia:", names, 0, False)
         if not ok or not name: return
-        for d in (self.cfg.user_profiles_dir, os.path.join(self.cfg.base_dir, "profiles")):
+        for d in (getattr(self.cfg, "user_profiles_dir", os.path.expanduser("~/.aurastudio/profiles")), os.path.join(self.cfg.base_dir, "profiles")):
             for fn in os.listdir(d) if os.path.isdir(d) else []:
                 fp = os.path.join(d, fn)
                 if fn.endswith(".json") and json.load(open(fp, encoding="utf-8")).get("name") == name:
@@ -162,7 +162,7 @@ class SettingsPane(QWidget):
         res = []
         pdir = self.cfg.data.get("projects", {}).get(name, {}).get("path", "")
         if pdir and os.path.isdir(pdir): res.append(os.path.join(pdir, ".aurastudio.json"))
-        for d in (self.cfg.user_profiles_dir, os.path.join(self.cfg.base_dir, "profiles")):
+        for d in (getattr(self.cfg, "user_profiles_dir", os.path.expanduser("~/.aurastudio/profiles")), os.path.join(self.cfg.base_dir, "profiles")):
             for fn in os.listdir(d) if os.path.isdir(d) else []:
                 fp = os.path.join(d, fn)
                 if fn.endswith(".json"):
