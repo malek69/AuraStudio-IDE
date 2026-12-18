@@ -20,10 +20,10 @@ class DemoDirectorWidget(QWidget):
         top = QHBoxLayout(); self.file_box = QComboBox(); self.file_box.currentTextChanged.connect(self.on_file_changed)
         b_ref = QPushButton("Odśwież"); b_ref.clicked.connect(lambda: self.load_project(self.project_dir))
         top.addWidget(QLabel("Plik:")); top.addWidget(self.file_box, 1); top.addWidget(b_ref); lay.addLayout(top)
-        pr = QHBoxLayout(); pr.addWidget(QLabel("Preset:"))
+        self.pr_w = QWidget(); pr = QHBoxLayout(self.pr_w); pr.setContentsMargins(0,0,0,0); pr.addWidget(QLabel("Preset:"))
         for pname in SCENE_PRESETS:
             b = QPushButton(pname); b.clicked.connect(lambda _, x=pname: self._apply_preset(x)); pr.addWidget(b)
-        lay.addLayout(pr)
+        lay.addWidget(self.pr_w)
         self.acts_list = QListWidget(); self.acts_list.itemClicked.connect(self.on_act_clicked)
         self.acts_list.setStyleSheet("background:#060b19;color:#e2e8f0;border:1px solid #1e293b;border-radius:6px;font-family:Monospace;font-size:12px;")
         lay.addWidget(self.acts_list, 1)
@@ -52,7 +52,7 @@ class DemoDirectorWidget(QWidget):
         self.project_dir = project_dir; self.file_box.clear(); self.acts_list.clear(); self.code_preview.clear()
         if not project_dir: return
         is_ide = os.path.basename(project_dir) == "AuraStudio-IDE"
-        self.form_w.setVisible(not is_ide)
+        self.form_w.setVisible(not is_ide); self.pr_w.setVisible(not is_ide)
         if is_ide:
             self.guide_lbl.setText("Tryb Self-Dev IDE: Inspektor modułów UI (core/*.py oraz modules/*.py)")
             mods = [f"{d}/{f}" for d in ("core", "modules") for f in sorted(os.listdir(os.path.join(project_dir, d))) if f.endswith(".py")]
@@ -69,6 +69,10 @@ class DemoDirectorWidget(QWidget):
             lines = open(fp, encoding="utf-8", errors="ignore").read().splitlines()
             self.code_preview.setPlainText("\n".join(lines[:45]))
             self.info_lbl.setText(f"Moduł: {rel_path} ({len(lines)} linii)")
+            if os.path.basename(self.project_dir) == "AuraStudio-IDE":
+                for ln in lines:
+                    st = ln.strip()
+                    if st.startswith(("class ", "def ")): self.acts_list.addItem(st)
         if os.path.basename(self.project_dir) != "AuraStudio-IDE":
             self.current_acts = self.director.parse_acts(fp)
             for a in self.current_acts:

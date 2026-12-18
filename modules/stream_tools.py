@@ -90,7 +90,10 @@ class MilestoneRibbon(QWidget):
     def _sync_git(self):
         from modules.github_docs import GitHubDocsManager
         pdir = self.get_pdir()
-        if pdir: GitHubDocsManager().sync_readme_roadmap(pdir, os.path.basename(pdir))
+        if pdir:
+            from PySide6.QtWidgets import QMessageBox
+            _, msg = GitHubDocsManager().sync_readme_roadmap(pdir, os.path.basename(pdir))
+            QMessageBox.information(self, "GitHub Sync", msg)
 
 class StreamAndPromptPane(QWidget):
     def __init__(self, get_pdir_fn, paste_chat_fn, overlay_mgr, on_sync_fn=None, parent=None):
