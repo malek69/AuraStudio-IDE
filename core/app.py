@@ -126,7 +126,7 @@ class AuraStudioIDE(QMainWindow):
         self.tabs.setCurrentIndex(int(self.cfg.data.get("last_tab", 0)))
         self.tabs.currentChanged.connect(lambda i: (self.cfg.data.update({"last_tab": i}), self.cfg.save()))
         def _dk(t, w, a): d = QDockWidget(t, self.dhost); d.setObjectName(t); d.setWidget(w); d.setFeatures(QDockWidget.DockWidgetMovable|QDockWidget.DockWidgetFloatable); self.dhost.addDockWidget(a, d); return d
-        self.d1 = _dk(tr(self.cfg,"docks")[0], self.ms_ribbon, Qt.TopDockWidgetArea); self.d2 = _dk(tr(self.cfg,"docks")[1], self.tabs, Qt.TopDockWidgetArea); self.dhost.splitDockWidget(self.d1, self.d2, Qt.Horizontal); self.d3 = _dk(tr(self.cfg,"docks")[2], self.console, Qt.BottomDockWidgetArea); ray.addWidget(self.dhost, 1); self.dhost.resizeDocks([d1, d2], [290, 560], Qt.Horizontal); self.dhost.resizeDocks([d1, d3], [320, 420], Qt.Vertical)
+        self.d1 = _dk(tr(self.cfg,"docks")[0], self.ms_ribbon, Qt.TopDockWidgetArea); self.d2 = _dk(tr(self.cfg,"docks")[1], self.tabs, Qt.TopDockWidgetArea); self.dhost.splitDockWidget(self.d1, self.d2, Qt.Horizontal); self.d3 = _dk(tr(self.cfg,"docks")[2], self.console, Qt.BottomDockWidgetArea); ray.addWidget(self.dhost, 1); self.dhost.resizeDocks([self.d1, self.d2], [290, 560], Qt.Horizontal); self.dhost.resizeDocks([self.d1, self.d3], [320, 420], Qt.Vertical)
 
         cb = QHBoxLayout()
         for l, f in [("Wklej do Konsoli", self.console.paste_and_run), ("Wklej wynik do Czatu", self.console.push_output_to_chat), ("Zastosuj z Czatu", self.bridge.pull_from_chat), ("Cofnij (Git)", self.undo_last)]: b=QPushButton(l); b.clicked.connect(f); cb.addWidget(b)
