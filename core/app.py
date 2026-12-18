@@ -11,6 +11,7 @@ from core.patcher import TimeMachinePatcher
 from core.config import StudioConfig
 from modules.settings_pane import SettingsPane
 from modules.twitch_overlay import TwitchOverlayManager
+from modules.stream_tools import StreamAndPromptPane, anonymize_text
 from core.web_bridge import WebChatBridge
 from modules.web_pane import CustomChatPane
 from modules.terminal_pane import InteractiveConsolePane
@@ -111,6 +112,8 @@ class AuraStudioIDE(QMainWindow):
         play.addWidget(docs_btn)
         self.tabs.addTab(prog_tab, "Postęp & GitHub")
         self.settings_pane = SettingsPane(self.cfg, self.overlay, self._refresh_stream_overlay, self)
+        self.stream_pane = StreamAndPromptPane(lambda: self.current_pdir or self.ide_dir, self.chat_pane.paste_text_into_chat, self.overlay, self)
+        self.tabs.addTab(self.stream_pane, "Stream & Prompt")
         self.tabs.addTab(self.settings_pane, "Opcje / Config")
         ray.addWidget(self.tabs)
 
@@ -235,17 +238,24 @@ class AuraStudioIDE(QMainWindow):
 
     def apply_layout_mode(self, mode):
         self.cfg.data["layout_mode"] = mode
+        self.stream_pane.anon_enabled = False
+        self.chat_pane.url_edit.setEchoMode(self.chat_pane.url_edit.EchoMode.Normal)
         if mode == "3 Panele":
             self.rd_lay.addWidget(self.console)
             self.right_dock.show()
             self.splitter.setSizes(self.cfg.data.get("sizes_3 Panele", [580, 560, 540]))
         elif mode == "Stream Twitch/YT":
+            self.stream_pane.anon_enabled = True
+            self.chat_pane.url_edit.setEchoMode(self.chat_pane.url_edit.EchoMode.Password)
+            self.console.cwd_lbl.setText(anonymize_text(self.console.cwd_lbl.text()))
             self.rd_lay.addWidget(self.console)
             self.right_dock.show()
             self.resize(1600, 900)
             self.splitter.setSizes(self.cfg.data.get("sizes_Stream Twitch/YT", [540, 520, 540]))
             self.overlay.update_overlay(self.project_box.currentText(), self.cfg.data.get("stream_task", "Stream Dev"), self.emu_label.text())
         else:
+            self.stream_pane.anon_enabled = False
+            self.chat_pane.url_edit.setEchoMode(self.chat_pane.url_edit.EchoMode.Normal)
             self.term_tab_lay.addWidget(self.console, 1)
             self.right_dock.hide()
             self.splitter.setSizes(self.cfg.data.get("sizes_2 Panele", [840, 840]))
