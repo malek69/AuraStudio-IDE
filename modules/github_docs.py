@@ -17,6 +17,9 @@ class GitHubDocsManager:
                 return f"v{m.group(1)}.{m.group(2)}.{int(m.group(3)) + 1}"
         return "v1.0.0"
 
+    def get_progress_summary(self, project_dir):
+        return self.summarize_recent_commits(project_dir)
+
     def summarize_recent_commits(self, project_dir, count=10):
         res = subprocess.run(["git", "log", "-n", str(count), "--oneline"], cwd=project_dir, capture_output=True, text=True)
         lines = [f"- {l.split(' ', 1)[1]}" for l in res.stdout.splitlines() if " " in l]
