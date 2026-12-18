@@ -25,6 +25,7 @@ class AuraStudioIDE(QMainWindow):
         super().__init__()
         self.ide_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         self.bg_processes = []
+        self.current_pdir = None
         self.registry = ProjectRegistry()
         self.tracker = EngineDriftTracker()
         self.deployer = Thea1200Deployer()
