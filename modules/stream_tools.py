@@ -29,32 +29,57 @@ class MilestoneRibbon(QWidget):
     def __init__(self, get_pdir_fn, overlay_mgr, on_sync_fn=None, parent=None):
         super().__init__(parent)
         self.get_pdir, self.overlay, self.on_sync, self._fp = get_pdir_fn, overlay_mgr, on_sync_fn, None
-        lay = QVBoxLayout(self); lay.setContentsMargins(4, 4, 4, 4); lay.setSpacing(4); self.setMinimumWidth(90)
-        self.lbl = QLabel("Źródło: ROADMAP.md"); self.lbl.setStyleSheet("font-weight: bold; color: #38bdf8; font-size: 12px;")
-        lay.addWidget(self.lbl)
+        lay = QVBoxLayout(self); lay.setContentsMargins(6, 6, 6, 6); lay.setSpacing(6)
+        hdr = QHBoxLayout(); hdr.setSpacing(4)
+        self.lbl = QLabel("ROADMAP.md"); self.lbl.setStyleSheet("font-weight: bold; color: #38bdf8; font-size: 12px;")
+        self.pct_lbl = QLabel("0%"); self.pct_lbl.setStyleSheet("font-weight: bold; color: #22d3ee; font-size: 12px;")
+        b_git = QPushButton("Sync Git"); b_git.setFixedHeight(22); b_git.clicked.connect(self._sync_git)
+        hdr.addWidget(self.lbl, 1); hdr.addWidget(self.pct_lbl); hdr.addWidget(b_git); lay.addLayout(hdr)
+        from PySide6.QtWidgets import QProgressBar
+        self.pbar = QProgressBar(); self.pbar.setTextVisible(False); self.pbar.setFixedHeight(8)
+        self.pbar.setStyleSheet("QProgressBar{background:#0f172a;border:1px solid #1e293b;border-radius:4px;}QProgressBar::chunk{background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #06b6d4,stop:1 #3b82f6);border-radius:3px;}")
+        lay.addWidget(self.pbar)
         top = QHBoxLayout(); top.setSpacing(4)
-        self.inp = QLineEdit(); self.inp.setPlaceholderText("Dodaj cel (Enter)..."); self.inp.returnPressed.connect(self.add_item)
-        b_add = QPushButton("+"); b_add.setFixedWidth(30); b_add.clicked.connect(self.add_item)
+        self.inp = QLineEdit(); self.inp.setPlaceholderText("Nowy kamien milowy (Enter)..."); self.inp.returnPressed.connect(self.add_item)
+        b_add = QPushButton("+"); b_add.setFixedWidth(28); b_add.clicked.connect(self.add_item)
         top.addWidget(self.inp, 1); top.addWidget(b_add); lay.addLayout(top)
-        self.lst = QListWidget(); self.lst.setWordWrap(True); self.lst.setResizeMode(QListWidget.Adjust); self.lst.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff); self.lst.setMinimumWidth(90); self.lst.setSpacing(4)
-        self.lst.setStyleSheet("background: #060b19; border: 1px solid #1e293b; border-radius: 4px; padding: 4px; font-size: 13px;")
+        self.lst = QListWidget(); self.lst.setWordWrap(True); self.lst.setResizeMode(QListWidget.Adjust); self.lst.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff); self.lst.setSpacing(3)
+        self.lst.setStyleSheet("QListWidget{background:#060b19;border:1px solid #1e293b;border-radius:6px;padding:4px;font-size:12px;color:#e2e8f0;}QListWidget::item{padding:3px 4px;border-radius:4px;}QListWidget::item:hover{background:#0f172a;}")
         self.lst.itemChanged.connect(self._on_chk); lay.addWidget(self.lst, 1)
     def reload(self):
+        from PySide6.QtGui import QColor, QFont
         self.lst.blockSignals(True); self.lst.clear()
         fp, rows = load_ms(self.get_pdir()); self._fp = fp
-        self.lbl.setText(f"Plik: {os.path.basename(fp) if fp else 'brak'}")
-        for r in [x for x in rows if not x["done"]] + [x for x in rows if x["done"]][:3]:
-            it = QListWidgetItem(r["text"]); it.setData(Qt.UserRole, r["line"])
-            it.setFlags(it.flags() | Qt.ItemIsUserCheckable)
-            it.setCheckState(Qt.Checked if r["done"] else Qt.Unchecked); self.lst.addItem(it)
+        done = sum(1 for r in rows if r["done"]); tot = len(rows); pct = int((done / tot) * 100) if tot else 0
+        self.lbl.setText(f"{os.path.basename(fp) if fp else "Brak ROADMAP"} ({done}/{tot})")
+        self.pct_lbl.setText(f"{pct}%"); self.pbar.setValue(pct)
+        by_line = {r["line"]: r for r in rows}
+        if fp and os.path.isfile(fp):
+            for idx, raw in enumerate(open(fp, encoding="utf-8", errors="ignore")):
+                s = raw.strip()
+                if s.startswith("## "):
+                    h = QListWidgetItem(s[3:]); h.setFlags(Qt.NoItemFlags); h.setForeground(QColor("#38bdf8"))
+                    f = h.font(); f.setBold(True); h.setFont(f); self.lst.addItem(h)
+                elif idx in by_line:
+                    r = by_line[idx]; it = QListWidgetItem(r["text"]); it.setData(Qt.UserRole, idx)
+                    it.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable | Qt.ItemIsUserCheckable)
+                    it.setCheckState(Qt.Checked if r["done"] else Qt.Unchecked)
+                    if r["done"]:
+                        it.setForeground(QColor("#64748b")); f = it.font(); f.setStrikeOut(True); it.setFont(f)
+                    self.lst.addItem(it)
         self.lst.blockSignals(False)
     def _on_chk(self, it):
+        if it.data(Qt.UserRole) is None: return
         toggle_ms(self._fp, it.data(Qt.UserRole), it.checkState() == Qt.Checked); self.reload()
         if callable(self.on_sync): self.on_sync()
     def add_item(self):
         t = self.inp.text().strip()
         if t: add_ms(self.get_pdir(), t); self.inp.clear(); self.reload()
         if callable(self.on_sync): self.on_sync()
+    def _sync_git(self):
+        from modules.github_docs import GitHubDocsManager
+        pdir = self.get_pdir()
+        if pdir: GitHubDocsManager().sync_readme_roadmap(pdir, os.path.basename(pdir))
 
 class StreamAndPromptPane(QWidget):
     def __init__(self, get_pdir_fn, paste_chat_fn, overlay_mgr, on_sync_fn=None, parent=None):

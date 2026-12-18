@@ -82,9 +82,6 @@ class AuraStudioIDE(QMainWindow):
         self.top_emu_box = QComboBox(); self.top_emu_box.addItems(list(PROFILES.keys()))
         emu_bar.addWidget(self.top_emu_box); ray.addLayout(emu_bar)
         self.ms_ribbon = MilestoneRibbon(lambda: self.current_pdir or self.ide_dir, self.overlay)
-        self.ms_ribbon.lst.setMaximumHeight(16777215)
-        self.ms_ribbon = MilestoneRibbon(lambda: self.current_pdir or self.ide_dir, self.overlay)
-        ray.addWidget(self.ms_ribbon)
 
         self.dhost = QMainWindow(); self.dhost.setWindowFlags(Qt.Widget); self.dhost.setDockNestingEnabled(True); self.tabs = QTabWidget()
         tt = QWidget(); tl = QVBoxLayout(tt)
