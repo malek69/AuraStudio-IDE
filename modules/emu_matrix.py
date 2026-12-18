@@ -1,15 +1,15 @@
-import os, json, shlex, shutil, zipfile, subprocess
+import os, json, shlex, shutil, subprocess
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, QComboBox, QPushButton, QTextEdit, QFrame)
+from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, QComboBox, QPushButton, QTextEdit, QCheckBox, QLineEdit, QInputDialog, QMessageBox)
 
 PROFILES = {
-    "THEA1200 Stock v1.0.0 (Amiberry 68040 JIT)": ("amiberry", "68040", True, "8192", "Amiberry WHDBoot | Chip 2MB + ExpMem 7.5MB | Stock v1.0.0"),
-    "A1200 Baremetal 68020 (FS-UAE No-JIT)": ("fsuae", "68020", False, "4096", "FS-UAE A1200 | 68020 No-JIT | Chip 2MB + Fast 4MB"),
-    "A1200 Turbo 68040 (FS-UAE JIT)": ("fsuae", "68040", True, "8192", "FS-UAE A1200 | 68040 JIT | Chip 2MB + Fast 8MB"),
-    "A1200 Extreme 68060 (FS-UAE Z3)": ("fsuae", "68060", True, "8192", "FS-UAE A1200 | 68060 JIT | Chip 2MB + Z3 32MB"),
-    "RetroArch PUAE (WHDLoad .lha)": ("retroarch", "68020", False, "8192", "RetroArch libretro-puae | WHDLoad .lha"),
+    "THEA1200 Stock v1.0.0 (Amiberry)": ("amiberry", "68040", True, "7680", "--autoload {art} -G"),
+    "Amulet Emu (A1200 / THEA1200)": ("amulet", "68040", True, "7680", "{art}"),
+    "A1200 Baremetal 68020 (FS-UAE)": ("fsuae", "68020", False, "4096", "--amiga_model=A1200"),
+    "A1200 Turbo 68040 (FS-UAE JIT)": ("fsuae", "68040", True, "8192", "--amiga_model=A1200"),
+    "A1200 Extreme 68060 (FS-UAE Z3)": ("fsuae", "68060", True, "32768", "--amiga_model=A1200"),
+    "RetroArch PUAE (WHDLoad .lha)": ("retroarch", "68020", False, "8192", "-L puae_libretro.so {art}"),
 }
-
 ARCH_RULES = "THEA1200 / A1200: Chip RAM 2MB | ExpMem <= 7.5MB | .slave bez HUNK_RELOC32 i movec | .lha bez S/startup-sequence"
 
 class EmuMatrixPane(QWidget):
@@ -18,29 +18,37 @@ class EmuMatrixPane(QWidget):
         self.get_pdir, self.run_cmd = get_pdir_fn, run_cmd_fn
         lay = QVBoxLayout(self); lay.setContentsMargins(6, 6, 6, 6); lay.setSpacing(6)
         cards = QHBoxLayout(); cards.setSpacing(6); self.badges = {}
-        for key, title in [("art", "PACZKA"), ("mem", "EXPMEM <=7.5M"), ("slave", ".SLAVE HUNK"), ("whd", "WHDBOOT")]:
-            lbl = QLabel(f"{title}\n—"); lbl.setAlignment(Qt.AlignCenter)
-            lbl.setStyleSheet("background:#0f172a;color:#94a3b8;border:1px solid #1e293b;border-radius:6px;padding:6px;font-weight:bold;font-size:11px;")
-            self.badges[key] = lbl; cards.addWidget(lbl, 1)
+        for k, t in [("art", "PACZKA"), ("mem", "EXPMEM <=7.5M"), ("slave", ".SLAVE HUNK"), ("whd", "WHDBOOT")]:
+            l = QLabel(f"{t}\n—"); l.setAlignment(Qt.AlignCenter)
+            l.setStyleSheet("background:#0f172a;color:#94a3b8;border:1px solid #1e293b;border-radius:6px;padding:5px;font-weight:bold;font-size:11px;")
+            self.badges[k] = l; cards.addWidget(l, 1)
         lay.addLayout(cards)
-        row = QHBoxLayout(); row.addWidget(QLabel("Emulator:"))
+        r1 = QHBoxLayout(); r1.addWidget(QLabel("Szablon:"))
         self.prof_box = QComboBox(); self.prof_box.addItems(list(self.get_all_profiles().keys()))
         self.prof_box.currentTextChanged.connect(self._on_prof)
-        row.addWidget(self.prof_box, 1)
+        b_sv = QPushButton("Zapisz Szablon"); b_sv.clicked.connect(self.save_template)
+        b_dl = QPushButton("Usuń"); b_dl.clicked.connect(self.delete_template)
+        r1.addWidget(self.prof_box, 1); r1.addWidget(b_sv); r1.addWidget(b_dl); lay.addLayout(r1)
+        r2 = QHBoxLayout()
+        self.emu_box = QComboBox(); self.emu_box.addItems(["amiberry", "amulet", "fsuae", "retroarch", "custom"])
+        self.cpu_box = QComboBox(); self.cpu_box.addItems(["68020", "68030", "68040", "68060"])
+        self.ram_box = QComboBox(); self.ram_box.addItems(["4096", "7680", "8192", "32768"])
+        self.chk_jit = QCheckBox("JIT"); self.chk_fs = QCheckBox("Fullscreen"); self.chk_aud = QCheckBox("Auto-Audyt"); self.chk_aud.setChecked(True)
+        for lbl, w in [("Emu:", self.emu_box), ("CPU:", self.cpu_box), ("Fast:", self.ram_box)]:
+            r2.addWidget(QLabel(lbl)); r2.addWidget(w)
+        r2.addWidget(self.chk_jit); r2.addWidget(self.chk_fs); r2.addWidget(self.chk_aud); lay.addLayout(r2)
+        r3 = QHBoxLayout(); r3.addWidget(QLabel("Opcje / Binarka:"))
+        self.extra_inp = QLineEdit(); self.extra_inp.setPlaceholderText("Dodatkowe flagi lub sciezka np. /opt/amulet/amulet {art}")
         b1 = QPushButton("Audyt THEA1200"); b1.clicked.connect(self.run_arch_audit)
-        b2 = QPushButton("Uruchom Emulator"); b2.clicked.connect(self.launch_selected_test)
-        row.addWidget(b1); row.addWidget(b2); lay.addLayout(row)
+        b2 = QPushButton("Uruchom Test"); b2.clicked.connect(self.launch_selected_test)
+        r3.addWidget(self.extra_inp, 1); r3.addWidget(b1); r3.addWidget(b2); lay.addLayout(r3)
         self.info_box = QTextEdit(); self.info_box.setReadOnly(True)
         self.info_box.setStyleSheet("background:#060b19;color:#cbd5e1;border:1px solid #1e293b;font-family:Monospace;font-size:12px;padding:8px;border-radius:6px;")
         lay.addWidget(self.info_box, 1); self._on_prof(self.prof_box.currentText())
-    def _set_badge(self, key, title, val, st="ok"):
-        cols = {"ok": ("#052e16", "#4ade80", "#166534"), "warn": ("#422006", "#facc15", "#854d0e"), "err": ("#450a0a", "#f87171", "#991b1b"), "idle": ("#0f172a", "#94a3b8", "#1e293b")}
-        bg, fg, bd = cols.get(st, cols["idle"])
-        self.badges[key].setText(f"{title}\n{val}")
-        self.badges[key].setStyleSheet(f"background:{bg};color:{fg};border:1px solid {bd};border-radius:6px;padding:6px;font-weight:bold;font-size:11px;")
 
+    def _cfg_path(self): return os.path.expanduser("~/.aurastudio/config.json")
     def _cfg(self, key, default):
-        fp = os.path.expanduser("~/.aurastudio/config.json")
+        fp = self._cfg_path()
         if os.path.isfile(fp):
             try: return json.load(open(fp, encoding="utf-8")).get(key) or default
             except Exception: pass
@@ -48,13 +56,42 @@ class EmuMatrixPane(QWidget):
 
     def get_all_profiles(self):
         out = dict(PROFILES)
-        for name, item in self._cfg("custom_emus", {}).items():
-            out[name] = ("custom", item.get("cpu", "68040"), item.get("jit", True), item.get("fast", "8192"), item.get("cmd", ""))
+        for name, it in self._cfg("custom_emus", {}).items():
+            out[name] = (it.get("emu", "custom"), it.get("cpu", "68040"), bool(it.get("jit", True)), str(it.get("fast", "7680")), it.get("cmd", ""))
         return out
 
     def _on_prof(self, name):
         p = self.get_all_profiles().get(name)
-        if p: self.info_box.setPlainText(f"[PROFIL] {p[4]}\n\n{ARCH_RULES}")
+        if not p: return
+        emu, cpu, jit_b, fast, extra = p
+        if self.emu_box.findText(emu) >= 0: self.emu_box.setCurrentText(emu)
+        if self.cpu_box.findText(cpu) >= 0: self.cpu_box.setCurrentText(cpu)
+        if self.ram_box.findText(str(fast)) >= 0: self.ram_box.setCurrentText(str(fast))
+        self.chk_jit.setChecked(bool(jit_b)); self.chk_fs.setChecked("-G" in extra or "--fullscreen" in extra)
+        self.extra_inp.setText(extra); self.info_box.setPlainText(f"[SZABLON] {name}\nEmu: {emu} | CPU: {cpu} | Fast: {fast} KB | JIT: {jit_b}\n\n{ARCH_RULES}")
+
+    def save_template(self):
+        name, ok = QInputDialog.getText(self, "Szablon Emu", "Nazwa nowego szablonu:")
+        if not ok or not name.strip(): return
+        fp = self._cfg_path(); os.makedirs(os.path.dirname(fp), exist_ok=True)
+        cfg = json.load(open(fp, encoding="utf-8")) if os.path.isfile(fp) else {}
+        cfg.setdefault("custom_emus", {})[name.strip()] = {"emu": self.emu_box.currentText(), "cpu": self.cpu_box.currentText(), "jit": self.chk_jit.isChecked(), "fast": self.ram_box.currentText(), "cmd": self.extra_inp.text().strip()}
+        with open(fp, "w", encoding="utf-8") as f: json.dump(cfg, f, indent=2, ensure_ascii=False)
+        self.prof_box.clear(); self.prof_box.addItems(list(self.get_all_profiles().keys())); self.prof_box.setCurrentText(name.strip())
+
+    def delete_template(self):
+        name = self.prof_box.currentText()
+        if name in PROFILES: QMessageBox.information(self, "Szablony", "Nie mozna usunac wbudowanego szablonu."); return
+        fp = self._cfg_path()
+        if os.path.isfile(fp):
+            cfg = json.load(open(fp, encoding="utf-8")); cfg.get("custom_emus", {}).pop(name, None)
+            with open(fp, "w", encoding="utf-8") as f: json.dump(cfg, f, indent=2, ensure_ascii=False)
+        self.prof_box.clear(); self.prof_box.addItems(list(self.get_all_profiles().keys()))
+
+    def _set_badge(self, key, title, val, st="ok"):
+        cols = {"ok": ("#052e16", "#4ade80", "#166534"), "warn": ("#422006", "#facc15", "#854d0e"), "err": ("#450a0a", "#f87171", "#991b1b"), "idle": ("#0f172a", "#94a3b8", "#1e293b")}
+        bg, fg, bd = cols.get(st, cols["idle"]); self.badges[key].setText(f"{title}\n{val}")
+        self.badges[key].setStyleSheet(f"background:{bg};color:{fg};border:1px solid {bd};border-radius:6px;padding:5px;font-weight:bold;font-size:11px;")
 
     def _find_artifact(self, pdir, want_lha=True):
         if not pdir or not os.path.isdir(pdir): return None
@@ -62,15 +99,20 @@ class EmuMatrixPane(QWidget):
         for r, _, fs in os.walk(pdir):
             if ".git" in r: continue
             for f in fs:
-                if f.lower().endswith(exts):
-                    fp = os.path.join(r, f); cands.append((os.path.getmtime(fp), fp))
+                if f.lower().endswith(exts): fp = os.path.join(r, f); cands.append((os.path.getmtime(fp), fp))
         cands.sort(reverse=True); return cands[0][1] if cands else None
+
+    def _find_amulet_bin(self):
+        for c in [self._cfg("cmd_amulet", ""), shutil.which("AMULET"), shutil.which("amulet"), os.path.expanduser("~/AMULET/AMULET"), os.path.expanduser("~/AMULET/amulet"), "/opt/amulet/AMULET"]:
+            if c and os.path.isfile(c): return c
+        return os.path.expanduser("~/AMULET/AMULET")
+
     def run_arch_audit(self):
         pdir = self.get_pdir(); art = self._find_artifact(pdir, True) or self._find_artifact(pdir, False)
         if not art:
             for k, t in [("art", "PACZKA"), ("mem", "EXPMEM <=7.5M"), ("slave", ".SLAVE HUNK"), ("whd", "WHDBOOT")]: self._set_badge(k, t, "BRAK", "idle")
             self.info_box.setPlainText(f"Brak paczki .lha/.zip w {pdir}\n\n{ARCH_RULES}"); return
-        sz = os.path.getsize(art) / (1048576); warns = []; unp = sz; slaves = []; has_ss1 = False
+        sz = os.path.getsize(art) / 1048576; warns = []; unp = sz; slaves = []; has_ss1 = False
         self._set_badge("art", "PACZKA", f"{os.path.basename(art)} ({sz:.1f}M)", "ok")
         if art.lower().endswith(".lha"):
             tmp = "/tmp/aura_audit_lha"; shutil.rmtree(tmp, ignore_errors=True); os.makedirs(tmp, exist_ok=True)
@@ -100,18 +142,23 @@ class EmuMatrixPane(QWidget):
         self.info_box.setPlainText(f"Audyt: {os.path.basename(art)} ({sz:.2f} MB -> {unp:.2f} MB rozp.)\nWynik: {st}\n\n{ARCH_RULES}")
 
     def launch_selected_test(self):
-        pdir = self.get_pdir(); emu, cpu, jit_b, fast, extra = self.get_all_profiles()[self.prof_box.currentText()]
+        if self.chk_aud.isChecked(): self.run_arch_audit()
+        pdir = self.get_pdir(); emu = self.emu_box.currentText(); cpu = self.cpu_box.currentText()
+        jit = "1" if self.chk_jit.isChecked() else "0"; fast = self.ram_box.currentText(); extra = self.extra_inp.text().strip()
         art = self._find_artifact(pdir, emu in ("amiberry", "retroarch"))
         if not art: self.info_box.setPlainText("Brak pliku .lha/.zip do uruchomienia."); return
         q = shlex.quote(art)
-        if emu == "custom": self.run_cmd(extra.replace("{art}", q))
+        if emu == "custom": self.run_cmd(extra.replace("{art}", q) if "{art}" in extra else f"{extra} {q}")
         elif emu == "amiberry":
             usb = self._cfg("usb_mount_base", f"/run/media/{os.environ.get('USER', 'user')}")
             fs = f"--filesystem={usb}" if os.path.isdir(usb) else f"--filesystem={os.path.dirname(art)}"
             c = self._cfg("cmd_amiberry", "amiberry" if shutil.which("amiberry") else f"flatpak run {fs} com.blitterstudio.amiberry")
-            self.run_cmd(f"{c} --autoload {q} -G")
+            gs = "-G" if self.chk_fs.isChecked() else ""
+            self.run_cmd(f"{c} --autoload {q} {gs}".strip())
         elif emu == "retroarch": self.run_cmd(f"{self._cfg('cmd_retroarch', 'retroarch')} -L puae_libretro.so {q}")
         else:
-            jit = "1" if jit_b else "0"; z3 = "--zorro_iii_memory=32768" if cpu == "68060" else ""; c = self._cfg("cmd_fsuae", "fs-uae")
+            c = shlex.quote(self._find_amulet_bin()) if emu == "amulet" else self._cfg("cmd_fsuae", "fs-uae")
+            z3 = "--zorro_iii_memory=32768" if fast == "32768" else ""; fmem = "8192" if fast == "32768" else fast
+            fs_fl = "--fullscreen=1" if self.chk_fs.isChecked() else ""
             ext_cmd = f"unzip -q {q} -d /tmp/aura_test_emu" if art.lower().endswith(".zip") else f"mkdir -p /tmp/aura_test_emu && (cd /tmp/aura_test_emu && lha x -q {q})"
-            self.run_cmd(f"rm -rf /tmp/aura_test_emu && {ext_cmd} && {c} --amiga_model=A1200 --cpu={cpu} --jit_compiler={jit} --chip_memory=2048 --fast_memory={fast} {z3} --floppy_drive_0_sounds=0 --hard_drive_0=/tmp/aura_test_emu")
+            self.run_cmd(f"rm -rf /tmp/aura_test_emu && {ext_cmd} && {c} --amiga_model=A1200 --cpu={cpu} --jit_compiler={jit} --chip_memory=2048 --fast_memory={fmem} {z3} {fs_fl} --floppy_drive_0_sounds=0 --hard_drive_0=/tmp/aura_test_emu")
