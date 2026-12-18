@@ -106,3 +106,77 @@ class GitHubDocsManager:
         if not pdir: return
         _, msg = self.mgr.sync_readme_roadmap(pdir, self.get_pname())
         self.reload(); QMessageBox.information(self, "README & ROADMAP", msg)
+
+class GitHubPane(QWidget):
+    def __init__(self, get_pdir_fn, get_pname_fn, parent=None):
+        super().__init__(parent)
+        self.get_pdir, self.get_pname = get_pdir_fn, get_pname_fn
+        self.mgr = GitHubDocsManager(); self._mode = "GIT"
+        lay = QVBoxLayout(self); lay.setContentsMargins(6, 6, 6, 6); lay.setSpacing(6)
+        hdr = QHBoxLayout()
+        self.status_lbl = QLabel("Repo: —"); self.status_lbl.setStyleSheet("color:#38bdf8;font-weight:bold;font-size:12px;")
+        b_ref = QPushButton("Odśwież"); b_ref.clicked.connect(self.reload)
+        hdr.addWidget(self.status_lbl, 1); hdr.addWidget(b_ref); lay.addLayout(hdr)
+        crow = QHBoxLayout()
+        self.commit_inp = QLineEdit(); self.commit_inp.setPlaceholderText("Opis zmian do Commit & Push (Enter)...")
+        self.commit_inp.returnPressed.connect(self.commit_and_push)
+        b_push = QPushButton("Commit & Push"); b_push.clicked.connect(self.commit_and_push)
+        crow.addWidget(self.commit_inp, 1); crow.addWidget(b_push); lay.addLayout(crow)
+        tabs = QHBoxLayout(); self.grp = QButtonGroup(self)
+        for m in ("GIT", "README.md", "ROADMAP.md", "CHANGELOG.md"):
+            b = QPushButton(m); b.setCheckable(True); b.setChecked(m == "GIT")
+            b.clicked.connect(lambda _, x=m: self._switch_doc(x))
+            self.grp.addButton(b); tabs.addWidget(b)
+        lay.addLayout(tabs)
+        self.view = QTextEdit(); self.view.setStyleSheet("background:#060b19;color:#e2e8f0;border:1px solid #1e293b;font-family:Monospace;font-size:12px;border-radius:6px;padding:6px;")
+        lay.addWidget(self.view, 1)
+        act = QHBoxLayout()
+        self.b_save = QPushButton("Zapisz Plik + Push"); self.b_save.clicked.connect(self.save_doc)
+        b_cl = QPushButton("Nowy CHANGELOG (PL+EN)"); b_cl.clicked.connect(self.gen_changelog)
+        b_rm = QPushButton("Sync README & ROADMAP"); b_rm.clicked.connect(self.sync_roadmap)
+        act.addWidget(self.b_save); act.addWidget(b_cl); act.addWidget(b_rm); lay.addLayout(act)
+    def _switch_doc(self, mode):
+        self._mode = mode; self.reload()
+
+    def reload(self):
+        pdir = self.get_pdir()
+        if not pdir or not os.path.isdir(pdir): return
+        br = subprocess.run(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=pdir, capture_output=True, text=True).stdout.strip() or "brak-git"
+        st = subprocess.run(["git", "status", "-s"], cwd=pdir, capture_output=True, text=True).stdout.splitlines()
+        self.status_lbl.setText(f"Repo: {os.path.basename(pdir)} | Gałąź: {br} | Zmiany: {len(st)}")
+        self.b_save.setEnabled(self._mode != "GIT"); self.view.setReadOnly(self._mode == "GIT")
+        if self._mode == "GIT":
+            diff_txt = "\n".join(st) if st else "Brak niezatwierdzonych zmian."
+            self.view.setPlainText(f"=== STATUS PLIKÓW ===\n{diff_txt}\n\n=== OSTATNIE COMMITI ===\n{self.mgr.summarize_recent_commits(pdir, 15)}")
+        else:
+            fp = os.path.join(pdir, self._mode)
+            self.view.setPlainText(open(fp, encoding="utf-8", errors="ignore").read() if os.path.isfile(fp) else f"# {self._mode}\n")
+
+    def commit_and_push(self):
+        pdir = self.get_pdir(); msg = self.commit_inp.text().strip()
+        if not pdir or not msg: return
+        subprocess.run(["git", "add", "-A"], cwd=pdir, check=False); subprocess.run(["git", "commit", "-m", msg], cwd=pdir, check=False)
+        subprocess.Popen(["git", "push", "-q"], cwd=pdir, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.commit_inp.clear(); self.reload(); QMessageBox.information(self, "GitHub", f"Wysłano commit: {msg}")
+
+    def save_doc(self):
+        pdir = self.get_pdir()
+        if not pdir or self._mode == "GIT": return
+        with open(os.path.join(pdir, self._mode), "w", encoding="utf-8") as f: f.write(self.view.toPlainText())
+        self.mgr._git_sync_docs(pdir, [self._mode], f"Docs: Edit {self._mode}", True); self.reload(); QMessageBox.information(self, "GitHub Docs", f"Zapisano i wypchnięto {self._mode}!")
+
+    def gen_changelog(self):
+        pdir = self.get_pdir()
+        if not pdir: return
+        nxt = self.mgr.suggest_next_version(pdir)
+        ver, ok = QInputDialog.getText(self, "Wersja", "Numer wersji (wykryto automatycznie):", text=nxt)
+        if ok and ver.strip():
+            notes = self.mgr.summarize_recent_commits(pdir, 10)
+            _, msg = self.mgr.append_changelog(pdir, ver.strip(), notes, notes)
+            self.reload(); QMessageBox.information(self, "CHANGELOG", msg)
+
+    def sync_roadmap(self):
+        pdir = self.get_pdir()
+        if not pdir: return
+        _, msg = self.mgr.sync_readme_roadmap(pdir, self.get_pname())
+        self.reload(); QMessageBox.information(self, "README & ROADMAP", msg)
