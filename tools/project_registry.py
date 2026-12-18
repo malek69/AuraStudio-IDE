@@ -7,7 +7,9 @@ class ProjectRegistry:
         self.cfg = StudioConfig()
         self.projects = self.cfg.data["projects"]
 
+    def reload(self): self.cfg.data = self.cfg.load(); self.projects = self.cfg.data.get("projects", {})
     def get_active_projects(self):
+        self.reload()
         active = set()
         for k, v in self.projects.items():
             if v.get("enabled", True):

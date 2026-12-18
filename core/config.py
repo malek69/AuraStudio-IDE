@@ -17,7 +17,7 @@ class StudioConfig:
     def load(self):
         user_d = json.load(open(self.user_path, encoding="utf-8")) if os.path.exists(self.user_path) else {}
         paths = list(dict.fromkeys([self.base_dir] + user_d.get("project_paths", [])))
-        for f in sorted(glob.glob(os.path.join(self.base_dir, "profiles", "*.json"))):
+        for f in sorted(glob.glob(os.path.join(self.base_dir, "profiles", "*.json")) + glob.glob(os.path.join(self.user_dir, "profiles", "*.json"))):
             p = json.load(open(f, encoding="utf-8")).get("path", "")
             if p and os.path.isdir(os.path.expanduser(p)) and p not in paths: paths.append(p)
         projects = {}

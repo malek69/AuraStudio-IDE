@@ -67,14 +67,15 @@ class AuraStudioIDE(QMainWindow):
         lp = self.cfg.data.get("last_project", "")
         if lp and self.project_box.findText(lp) >= 0: self.project_box.setCurrentText(lp)
         self.project_box.currentTextChanged.connect(self.on_project_changed)
-        lbl_p = QLabel("Projekt:")
+        self.lbl_p = QLabel(tr(self.cfg, "proj"))
+        lbl_p = self.lbl_p
         lbl_p.setStyleSheet("font-size: 16px; font-weight: bold;")
         top.addWidget(lbl_p)
         top.addWidget(self.project_box, 1)
         self.mode_box = QComboBox(); self.mode_box.addItems(["2 Panele", "3 Panele", "Stream Twitch/YT"])
         self.mode_box.setCurrentText(self.cfg.data.get("layout_mode", "3 Panele"))
         self.mode_box.currentTextChanged.connect(self.apply_layout_mode)
-        top.addWidget(QLabel("Widok:")); top.addWidget(self.mode_box)
+        self.lbl_v = QLabel(tr(self.cfg, "view")); top.addWidget(self.lbl_v); top.addWidget(self.mode_box)
         ray.addLayout(top)
 
         self.emu_label = QLabel()
@@ -125,7 +126,7 @@ class AuraStudioIDE(QMainWindow):
         self.tabs.setCurrentIndex(int(self.cfg.data.get("last_tab", 0)))
         self.tabs.currentChanged.connect(lambda i: (self.cfg.data.update({"last_tab": i}), self.cfg.save()))
         def _dk(t, w, a): d = QDockWidget(t, self.dhost); d.setObjectName(t); d.setWidget(w); d.setFeatures(QDockWidget.DockWidgetMovable|QDockWidget.DockWidgetFloatable); self.dhost.addDockWidget(a, d); return d
-        d1 = _dk("Kamienie Milowe", self.ms_ribbon, Qt.TopDockWidgetArea); d2 = _dk("Narzędzia", self.tabs, Qt.TopDockWidgetArea); self.dhost.splitDockWidget(d1, d2, Qt.Horizontal); d3 = _dk("Konsola", self.console, Qt.BottomDockWidgetArea); ray.addWidget(self.dhost, 1); self.dhost.resizeDocks([d1, d2], [290, 560], Qt.Horizontal); self.dhost.resizeDocks([d1, d3], [320, 420], Qt.Vertical)
+        self.d1 = _dk(tr(self.cfg,"docks")[0], self.ms_ribbon, Qt.TopDockWidgetArea); self.d2 = _dk(tr(self.cfg,"docks")[1], self.tabs, Qt.TopDockWidgetArea); self.dhost.splitDockWidget(self.d1, self.d2, Qt.Horizontal); self.d3 = _dk(tr(self.cfg,"docks")[2], self.console, Qt.BottomDockWidgetArea); ray.addWidget(self.dhost, 1); self.dhost.resizeDocks([d1, d2], [290, 560], Qt.Horizontal); self.dhost.resizeDocks([d1, d3], [320, 420], Qt.Vertical)
 
         cb = QHBoxLayout()
         for l, f in [("Wklej do Konsoli", self.console.paste_and_run), ("Wklej wynik do Czatu", self.console.push_output_to_chat), ("Zastosuj z Czatu", self.bridge.pull_from_chat), ("Cofnij (Git)", self.undo_last)]: b=QPushButton(l); b.clicked.connect(f); cb.addWidget(b)
@@ -241,12 +242,14 @@ class AuraStudioIDE(QMainWindow):
         hw = self.emu_label.text()
         task = self.cfg.data.get("stream_task", "Kodowanie 68k AGA")
         self.overlay.update_overlay(p, task, hw)
-        cur = self.project_box.currentText(); self.registry.reload() if hasattr(self.registry, "reload") else None
-        self.project_box.blockSignals(True); self.project_box.clear(); self.project_box.addItems(list(self.cfg.load()["projects"].keys()))
+        cur = self.project_box.currentText(); self.registry.reload()
+        self.project_box.blockSignals(True); self.project_box.clear(); self.project_box.addItems(self.registry.get_active_projects())
         if self.project_box.findText(cur)>=0: self.project_box.setCurrentText(cur)
         self.project_box.blockSignals(False)
+        self.lbl_p.setText(tr(self.cfg, "proj")); self.lbl_v.setText(tr(self.cfg, "view"))
         for idx, t in enumerate(tr(self.cfg, "tabs")): self.tabs.setTabText(idx, t)
-        if hasattr(self, "mode_box"): self.apply_layout_mode(self.cfg.data.get("layout_mode", self.mode_box.currentText()))
+        for dk, t in zip((self.d1, self.d2, self.d3), tr(self.cfg, "docks")): dk.setWindowTitle(t)
+        pass
 
     def apply_layout_mode(self, mode):
         self.cfg.data["layout_mode"] = mode
