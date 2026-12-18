@@ -16,7 +16,7 @@ from modules.stream_tools import StreamAndPromptPane, MilestoneRibbon, Milestone
 from core.web_bridge import WebChatBridge
 from modules.web_pane import CustomChatPane
 from modules.terminal_pane import InteractiveConsolePane
-from modules.emu_matrix import EmuMatrixPane
+from modules.emu_matrix import EmuMatrixPane, PROFILES
 from modules.thea1200_deploy import Thea1200Deployer
 from modules.emu_telemetry import EmuTelemetry
 from modules.github_docs import GitHubDocsManager
@@ -78,8 +78,9 @@ class AuraStudioIDE(QMainWindow):
         self.lbl_v = QLabel(tr(self.cfg, "view")); top.addWidget(self.lbl_v); top.addWidget(self.mode_box)
         ray.addLayout(top)
 
-        self.emu_label = QLabel()
-        ray.addWidget(self.emu_label)
+        emu_bar = QHBoxLayout(); self.emu_label = QLabel(); emu_bar.addWidget(self.emu_label, 1)
+        self.top_emu_box = QComboBox(); self.top_emu_box.addItems(list(PROFILES.keys()))
+        emu_bar.addWidget(self.top_emu_box); ray.addLayout(emu_bar)
         self.ms_ribbon = MilestoneRibbon(lambda: self.current_pdir or self.ide_dir, self.overlay)
         self.ms_ribbon.lst.setMaximumHeight(16777215)
         self.ms_ribbon = MilestoneRibbon(lambda: self.current_pdir or self.ide_dir, self.overlay)
@@ -88,7 +89,7 @@ class AuraStudioIDE(QMainWindow):
         self.dhost = QMainWindow(); self.dhost.setWindowFlags(Qt.Widget); self.dhost.setDockNestingEnabled(True); self.tabs = QTabWidget()
         tt = QWidget(); tl = QVBoxLayout(tt)
         self.console = InteractiveConsolePane(lambda: self.current_pdir or self.ide_dir, self.chat_pane.paste_text_into_chat, self)
-        self.emu_matrix = EmuMatrixPane(lambda: self.current_pdir or self.ide_dir, self.console.send_command, self)
+        self.emu_matrix = EmuMatrixPane(lambda: self.current_pdir or self.ide_dir, self.console.send_command, self); self.emu_matrix.prof_box.currentTextChanged.connect(self._sync_emu_banner); self.top_emu_box.currentTextChanged.connect(self.emu_matrix.prof_box.setCurrentText); self.emu_matrix.prof_box.currentTextChanged.connect(self.top_emu_box.setCurrentText)
         tl.addWidget(self.emu_matrix); tl.addWidget(self.console, 1); self.tabs.addTab(tt, "Testy Emu")
         self.demo_ui = DemoDirectorWidget()
         self.tabs.addTab(self.demo_ui, "Sceny")
@@ -168,6 +169,13 @@ class AuraStudioIDE(QMainWindow):
         else:
             QMessageBox.warning(self, "AI Bridge - Błąd", msg)
 
+    def _sync_emu_banner(self, prof_name=None):
+        name = prof_name or self.emu_matrix.prof_box.currentText()
+        emu, cpu, jit, fast, _ = self.emu_matrix.get_all_profiles().get(name, ("amiberry", "68040", True, "7680", ""))
+        mem = "7.5 MB ExpMem" if emu == "amiberry" else ("32 MB Z3" if cpu == "68060" else f"{int(fast)//1024} MB Fast")
+        short = name.split("(")[0].strip()
+        self.emu_label.setText(f"{short}  |  {emu.upper()}  |  MC{cpu} (JIT: {'ON' if jit else 'OFF'})  |  Chip: 2 MB + {mem}")
+
     def on_project_changed(self, name):
         if not name or name not in self.registry.projects:
             return
@@ -177,7 +185,7 @@ class AuraStudioIDE(QMainWindow):
         self.setStyleSheet(self._base_qss.replace("#0b132b", bg).replace("#2563eb", ac).replace("#38bdf8", ac))
         self.current_pdir = self.registry.find_local_path(name); self.console.set_project_dir(self.current_pdir); self.emu_matrix.run_arch_audit(); self.stream_pane.select_for_project(name); self.ms_ribbon.reload()
         info = self.telemetry.parse_config(project_dir=self.current_pdir)
-        self.emu_label.setText(f"FS-UAE: {info['processor']}  |  JIT: {info['jit']}  |  Chip: {info['chip_ram']}  |  Fast: {info['fast_ram']}")
+        self._sync_emu_banner()
         self.emu_label.setStyleSheet(f"background: #0f172a; color: #38bdf8; border: 1px solid {ac}; padding: 10px; border-radius: 6px; font-size: 15px; font-weight: bold;")
         eng_dir = self.registry.find_local_path("Aura3D AGA Engine")
         self.current_diffs = self.tracker.compare_game_with_engine(self.current_pdir, eng_dir) if proj.get("engine_sync") else []
@@ -246,6 +254,13 @@ class AuraStudioIDE(QMainWindow):
         self.project_box.blockSignals(True); self.project_box.clear(); self.project_box.addItems(self.registry.get_active_projects())
         if self.project_box.findText(cur)>=0: self.project_box.setCurrentText(cur)
         self.project_box.blockSignals(False)
+        ecur = self.emu_matrix.prof_box.currentText(); all_e = list(self.emu_matrix.get_all_profiles().keys())
+        self.emu_matrix.prof_box.blockSignals(True); self.emu_matrix.prof_box.clear(); self.emu_matrix.prof_box.addItems(all_e)
+        if self.emu_matrix.prof_box.findText(ecur)>=0: self.emu_matrix.prof_box.setCurrentText(ecur)
+        self.emu_matrix.prof_box.blockSignals(False)
+        if hasattr(self, "top_emu_box"):
+            self.top_emu_box.blockSignals(True); self.top_emu_box.clear(); self.top_emu_box.addItems(all_e)
+            self.top_emu_box.setCurrentText(self.emu_matrix.prof_box.currentText()); self.top_emu_box.blockSignals(False)
         self.lbl_p.setText(tr(self.cfg, "proj")); self.lbl_v.setText(tr(self.cfg, "view"))
         for idx, t in enumerate(tr(self.cfg, "tabs")): self.tabs.setTabText(idx, t)
         for dk, t in zip((self.d1, self.d2, self.d3), tr(self.cfg, "docks")): dk.setWindowTitle(t)

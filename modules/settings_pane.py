@@ -1,4 +1,4 @@
-import json, os, re, subprocess
+import json, os, re, shutil, subprocess
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QComboBox,
     QDoubleSpinBox, QPushButton, QMessageBox, QFileDialog, QInputDialog
@@ -33,6 +33,16 @@ class SettingsPane(QWidget):
         self.stream_task = QLineEdit(self.cfg.data.get("stream_task", "68k AGA & THEA1200 Dev"))
         row("Cel na OBS Overlay:", self.stream_task)
 
+        def_ami = "amiberry" if shutil.which("amiberry") else "flatpak run com.blitterstudio.amiberry"
+        self.ami_cmd = QLineEdit(self.cfg.data.get("cmd_amiberry", def_ami)); row("Komenda Amiberry:", self.ami_cmd)
+        self.fsuae_cmd = QLineEdit(self.cfg.data.get("cmd_fsuae", shutil.which("fs-uae") or "fs-uae")); row("Komenda FS-UAE:", self.fsuae_cmd)
+        self.ra_cmd = QLineEdit(self.cfg.data.get("cmd_retroarch", shutil.which("retroarch") or "retroarch")); row("Komenda RetroArch:", self.ra_cmd)
+
+        e_row = QHBoxLayout()
+        b_ae = QPushButton("+ Dodaj Emulator..."); b_ae.clicked.connect(self.add_emu)
+        b_de = QPushButton("Usuń Emulator..."); b_de.clicked.connect(self.del_emu)
+        e_row.addWidget(b_ae); e_row.addWidget(b_de); lay.addLayout(e_row)
+
         p_row = QHBoxLayout()
         b_add = QPushButton("+ Dodaj Folder..."); b_add.clicked.connect(self.add_project)
         b_gh = QPushButton("+ Klonuj z GitHub..."); b_gh.clicked.connect(self.clone_github)
@@ -66,6 +76,25 @@ class SettingsPane(QWidget):
         self._register_repo(dest, repo_name, "make")
         QMessageBox.information(self, "GitHub", f"Sklonowano i utworzono .aurastudio.json w {dest}")
 
+    def add_emu(self):
+        name, ok = QInputDialog.getText(self, "Nowy Emulator", "Nazwa profilu (np. WinUAE Wine | 68040):")
+        if not ok or not name.strip(): return
+        cmd, ok2 = QInputDialog.getText(self, "Komenda uruchomienia", "Komenda ({art} = ścieżka do .lha/.zip):", text="amiberry --autoload {art} -G")
+        if not ok2 or not cmd.strip(): return
+        emus = self.cfg.data.setdefault("custom_emus", {})
+        emus[name.strip()] = {"cmd": cmd.strip(), "cpu": "68040", "jit": True, "fast": "8192"}
+        self.cfg.save()
+        if callable(self.on_apply): self.on_apply()
+        QMessageBox.information(self, "Emulatory", f"Dodano profil: {name.strip()}")
+
+    def del_emu(self):
+        emus = self.cfg.data.get("custom_emus", {})
+        if not emus: return
+        name, ok = QInputDialog.getItem(self, "Usuń Emulator", "Wybierz profil:", list(emus.keys()), 0, False)
+        if ok and name in emus:
+            del emus[name]; self.cfg.save()
+            if callable(self.on_apply): self.on_apply()
+
     def add_project(self):
         folder = QFileDialog.getExistingDirectory(self, "Wybierz katalog projektu", os.path.expanduser("~"))
         if not folder: return
@@ -97,6 +126,9 @@ class SettingsPane(QWidget):
         self.cfg.data["lang"] = self.lang_box.currentText()
         self.cfg.data["layout_mode"] = self.layout_box.currentText()
         self.cfg.data["usb_mount_base"] = self.usb_edit.text().strip()
+        self.cfg.data["cmd_amiberry"] = self.ami_cmd.text().strip()
+        self.cfg.data["cmd_fsuae"] = self.fsuae_cmd.text().strip()
+        self.cfg.data["cmd_retroarch"] = self.ra_cmd.text().strip()
         self.cfg.data["thea1200_max_mb"] = self.mem_spin.value()
         self.cfg.data["stream_channel"] = self.stream_url.text().strip()
         self.cfg.data["stream_task"] = self.stream_task.text().strip()

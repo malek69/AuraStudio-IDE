@@ -4,19 +4,29 @@ from core.patcher import TimeMachinePatcher
 from tools.module_guard import ModuleGuard
 
 class AIBridge:
+    BLOCKED_PREFIXES = (".git", ".aurastudio")
+
     def __init__(self, project_dir):
         self.project_dir = os.path.abspath(project_dir)
         self.patcher = TimeMachinePatcher(self.project_dir)
         self.guard = ModuleGuard()
 
     def _safe_target(self, rel):
-        target = os.path.abspath(os.path.join(self.project_dir, rel.lstrip("/\\")))
+        clean_rel = rel.lstrip("/\\")
+        parts = os.path.normpath(clean_rel).split(os.sep)
+        if not parts or parts[0] in self.BLOCKED_PREFIXES or ".." in parts:
+            return None
+        target = os.path.abspath(os.path.join(self.project_dir, clean_rel))
         return target if os.path.commonpath([self.project_dir, target]) == self.project_dir else None
+
+    def sync_remote(self):
+        if os.path.isdir(os.path.join(self.project_dir, ".git")):
+            subprocess.Popen(["git", "push", "-q"], cwd=self.project_dir, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def write_clean_file(self, rel, code, label="AI Update", auto_push=True):
         target = self._safe_target(rel)
         if not target:
-            return False, f"Odrzucono niebezpieczną ścieżkę poza projektem: {rel}"
+            return False, f"Odrziucono chroniona lub niebezpieczna sciezka: {rel}"
         if rel.endswith(".py"):
             ok, msg = self.guard.validate_python_code(code, rel)
             if not ok:
@@ -29,5 +39,5 @@ class AIBridge:
             subprocess.run(["git", "add", "--", rel], cwd=self.project_dir, check=False)
             subprocess.run(["git", "commit", "-q", "-m", f"{label}: {rel}"], cwd=self.project_dir, check=False)
             if auto_push:
-                subprocess.Popen(["git", "push", "-q"], cwd=self.project_dir, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                self.sync_remote()
         return True, f"Zapisano czysto: {rel}"
