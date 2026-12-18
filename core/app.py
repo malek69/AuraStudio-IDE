@@ -11,7 +11,7 @@ from core.patcher import TimeMachinePatcher
 from core.config import StudioConfig
 from modules.settings_pane import SettingsPane
 from modules.twitch_overlay import TwitchOverlayManager
-from modules.stream_tools import StreamAndPromptPane
+from modules.stream_tools import StreamAndPromptPane, MilestoneRibbon
 from core.web_bridge import WebChatBridge
 from modules.web_pane import CustomChatPane
 from modules.terminal_pane import InteractiveConsolePane
@@ -78,6 +78,8 @@ class AuraStudioIDE(QMainWindow):
 
         self.emu_label = QLabel()
         ray.addWidget(self.emu_label)
+        self.ms_ribbon = MilestoneRibbon(self.overlay)
+        ray.addWidget(self.ms_ribbon)
 
         self.tabs = QTabWidget()
         tt = QWidget(); tl = QVBoxLayout(tt)
@@ -113,7 +115,8 @@ class AuraStudioIDE(QMainWindow):
         play.addWidget(docs_btn)
         self.tabs.addTab(prog_tab, "GitHub")
         self.settings_pane = SettingsPane(self.cfg, self.overlay, self._refresh_stream_overlay, self)
-        self.stream_pane = StreamAndPromptPane(lambda: self.current_pdir or self.ide_dir, self.chat_pane.paste_text_into_chat, self.overlay, self)
+        self.stream_pane = StreamAndPromptPane(lambda: self.current_pdir or self.ide_dir, self.chat_pane.paste_text_into_chat, self.overlay, self.ms_ribbon.reload, self)
+        self.ms_ribbon.on_sync = self.stream_pane._load_milestones
         self.tabs.addTab(self.stream_pane, "Prompty")
         self.tabs.addTab(self.settings_pane, "Config")
         ray.addWidget(self.tabs)
@@ -154,7 +157,7 @@ class AuraStudioIDE(QMainWindow):
         if ok:
             QMessageBox.information(self, "AI Bridge", msg)
             self.apply_layout_mode(self.mode_box.currentText())
-        if self.project_box.count() > 0:
+            if self.project_box.count() > 0:
                 self.on_project_changed(self.project_box.currentText())
         else:
             QMessageBox.warning(self, "AI Bridge - Błąd", msg)
