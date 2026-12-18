@@ -9,6 +9,7 @@ from tools.project_registry import ProjectRegistry
 from tools.engine_tracker import EngineDriftTracker
 from core.patcher import TimeMachinePatcher
 from core.config import StudioConfig
+from core.i18n import tr
 from modules.settings_pane import SettingsPane
 from modules.twitch_overlay import TwitchOverlayManager
 from modules.stream_tools import StreamAndPromptPane, MilestoneRibbon, MilestoneRibbon
@@ -18,7 +19,6 @@ from modules.terminal_pane import InteractiveConsolePane
 from modules.emu_matrix import EmuMatrixPane
 from modules.thea1200_deploy import Thea1200Deployer
 from modules.emu_telemetry import EmuTelemetry
-from modules.script_importer import DesktopScriptImporter
 from modules.github_docs import GitHubDocsManager
 from modules.audio_player import AmigaAudioManager
 from modules.demo_director_ui import DemoDirectorWidget
@@ -36,7 +36,6 @@ class AuraStudioIDE(QMainWindow):
         self.tracker = EngineDriftTracker()
         self.deployer = Thea1200Deployer()
         self.telemetry = EmuTelemetry()
-        self.importer = DesktopScriptImporter()
         self.docs = GitHubDocsManager()
         self.audio = AmigaAudioManager()
 
@@ -131,7 +130,7 @@ class AuraStudioIDE(QMainWindow):
         cb = QHBoxLayout()
         for l, f in [("Wklej do Konsoli", self.console.paste_and_run), ("Wklej wynik do Czatu", self.console.push_output_to_chat), ("Zastosuj z Czatu", self.bridge.pull_from_chat), ("Cofnij (Git)", self.undo_last)]: b=QPushButton(l); b.clicked.connect(f); cb.addWidget(b)
         llay.addLayout(cb); pb = QHBoxLayout()
-        for l, f in [("Uruchom App Amiga", self.emu_matrix.launch_selected_test), ("Uruchom Build", self.run_build), ("THEA1200 USB", self.deploy_usb), ("Import .sh", self.import_sh)]: b=QPushButton(l); b.clicked.connect(f); pb.addWidget(b)
+        for l, f in [("Uruchom App Amiga", self.emu_matrix.launch_selected_test), ("Uruchom Build", self.run_build), ("THEA1200 USB", self.deploy_usb)]: b=QPushButton(l); b.clicked.connect(f); pb.addWidget(b)
         ray.addLayout(pb)
 
         self.mid_pane = right; self.right_dock = QWidget(); self.rd_lay = QVBoxLayout(self.right_dock); self.rd_lay.setContentsMargins(6,6,6,6)
@@ -180,7 +179,7 @@ class AuraStudioIDE(QMainWindow):
         self.emu_label.setText(f"FS-UAE: {info['processor']}  |  JIT: {info['jit']}  |  Chip: {info['chip_ram']}  |  Fast: {info['fast_ram']}")
         self.emu_label.setStyleSheet(f"background: #0f172a; color: #38bdf8; border: 1px solid {ac}; padding: 10px; border-radius: 6px; font-size: 15px; font-weight: bold;")
         eng_dir = self.registry.find_local_path("Aura3D AGA Engine")
-        self.current_diffs = self.tracker.compare_game_with_engine(self.current_pdir, eng_dir) if "Solaris" in name else []
+        self.current_diffs = self.tracker.compare_game_with_engine(self.current_pdir, eng_dir) if proj.get("engine_sync") else []
         self.drift_ui.refresh(self.current_pdir, eng_dir)
         self.progress_view.setPlainText(self.docs.get_progress_summary(self.current_pdir))
         self.demo_ui.load_project(self.current_pdir)
@@ -230,10 +229,6 @@ class AuraStudioIDE(QMainWindow):
             _, msg = TimeMachinePatcher(self.current_pdir).undo_last()
             QMessageBox.information(self, "Time Machine", msg)
 
-    def import_sh(self):
-        items = self.importer.archive_desktop_scripts()
-        QMessageBox.information(self, "Import .sh", f"Zaarchiwizowano: {len(items)} skryptów")
-
     def closeEvent(self, e):
         self.cfg.data["dock_state"] = bytes(self.dhost.saveState()).hex(); self.cfg.save()
         self._cleanup_processes(); self.console.cleanup()
@@ -246,6 +241,11 @@ class AuraStudioIDE(QMainWindow):
         hw = self.emu_label.text()
         task = self.cfg.data.get("stream_task", "Kodowanie 68k AGA")
         self.overlay.update_overlay(p, task, hw)
+        cur = self.project_box.currentText(); self.registry.reload() if hasattr(self.registry, "reload") else None
+        self.project_box.blockSignals(True); self.project_box.clear(); self.project_box.addItems(list(self.cfg.load()["projects"].keys()))
+        if self.project_box.findText(cur)>=0: self.project_box.setCurrentText(cur)
+        self.project_box.blockSignals(False)
+        for idx, t in enumerate(tr(self.cfg, "tabs")): self.tabs.setTabText(idx, t)
         if hasattr(self, "mode_box"): self.apply_layout_mode(self.cfg.data.get("layout_mode", self.mode_box.currentText()))
 
     def apply_layout_mode(self, mode):

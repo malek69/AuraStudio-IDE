@@ -65,7 +65,7 @@ class EmuMatrixPane(QWidget):
         if emu == "amiberry":
             art = self._find_artifact(pdir, True)
             if not art: self.info_box.setPlainText("Brak pliku .lha do testu w Amiberry."); return
-            usb = "/run/media/malek69/EBF6-F1CB"
+            usb = f"/run/media/{os.environ.get('USER', 'user')}"
             fs = f"--filesystem={usb}" if os.path.isdir(usb) else f"--filesystem={os.path.dirname(art)}"
             self.run_cmd(f'flatpak run {fs} com.blitterstudio.amiberry --autoload "{art}" -G')
         elif emu == "retroarch":

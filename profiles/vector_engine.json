@@ -1,7 +1,0 @@
-{
-  "name": "Amiga 1200 Vector Engine",
-  "path": "~/amiga1200-vector-engine",
-  "theme": "#111827;#f59e0b",
-  "build_cmd": "./build_all.sh",
-  "enabled": false
-}

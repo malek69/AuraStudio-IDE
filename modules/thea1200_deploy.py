@@ -2,7 +2,7 @@ import os, re, shutil, subprocess
 
 class Thea1200Deployer:
     def find_usb_sticks(self):
-        user = os.environ.get("USER", "malek69")
+        user = os.environ.get("USER", "user")
         base = f"/run/media/{user}"
         if not os.path.exists(base): return []
         return [os.path.join(base, d) for d in os.listdir(base) if os.path.isdir(os.path.join(base, d))]

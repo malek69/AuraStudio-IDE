@@ -1,60 +1,105 @@
-import os
+import json, os, re, subprocess
 from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit,
-    QPushButton, QComboBox, QDoubleSpinBox, QMessageBox
+    QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QComboBox,
+    QDoubleSpinBox, QPushButton, QMessageBox, QFileDialog, QInputDialog
 )
 
 class SettingsPane(QWidget):
     def __init__(self, studio_cfg, overlay_mgr, on_apply_fn, parent=None):
         super().__init__(parent)
-        self.cfg = studio_cfg
-        self.overlay = overlay_mgr
-        self.on_apply = on_apply_fn
-
-        lay = QVBoxLayout(self)
-        lay.setSpacing(10)
-
+        self.cfg, self.overlay, self.on_apply = studio_cfg, overlay_mgr, on_apply_fn
+        lay = QVBoxLayout(self); lay.setSpacing(8)
         def row(lbl, w):
-            r = QHBoxLayout(); l = QLabel(lbl); l.setMinimumWidth(210)
-            r.addWidget(l); r.addWidget(w, 1); lay.addLayout(r)
+            r = QHBoxLayout(); l = QLabel(lbl); l.setMinimumWidth(205); r.addWidget(l); r.addWidget(w, 1); lay.addLayout(r)
 
-        self.layout_box = QComboBox()
-        self.layout_box.addItems(["2 Panele", "3 Panele", "Stream Twitch/YT"])
-        self.layout_box.setCurrentText(self.cfg.data.get("layout_mode", "3 Panele"))
+        self.lang_box = QComboBox(); self.lang_box.addItems(["pl", "en"])
+        self.lang_box.setCurrentText(self.cfg.data.get("lang", "pl"))
+        row("Język / Language (PL/EN):", self.lang_box)
+
+        self.layout_box = QComboBox(); self.layout_box.addItems(["2 Panele", "3 Panele", "Stream Twitch/YT"])
+        self.layout_box.setCurrentText(self.cfg.data.get("layout_mode", "2 Panele"))
         row("Domyślny układ IDE:", self.layout_box)
 
-        self.usb_edit = QLineEdit(self.cfg.data.get("usb_mount_base", "/run/media/malek69/EBF6-F1CB"))
+        self.usb_edit = QLineEdit(self.cfg.data.get("usb_mount_base", f"/run/media/{os.environ.get('USER', 'user')}"))
         row("Ścieżka pendrive USB:", self.usb_edit)
 
-        self.mem_spin = QDoubleSpinBox()
-        self.mem_spin.setRange(2.0, 128.0); self.mem_spin.setSingleStep(0.5)
+        self.mem_spin = QDoubleSpinBox(); self.mem_spin.setRange(2.0, 128.0); self.mem_spin.setSingleStep(0.5)
         self.mem_spin.setValue(float(self.cfg.data.get("thea1200_max_mb", 7.5)))
         row("Limit ExpMem THEA1200 (MB):", self.mem_spin)
 
-        self.stream_url = QLineEdit(self.cfg.data.get("stream_channel", "TWITCH.TV/MALECZEK69 | YT"))
+        self.stream_url = QLineEdit(self.cfg.data.get("stream_channel", "TWITCH / YOUTUBE LIVE"))
         row("Kanał Stream (Twitch / YT):", self.stream_url)
 
-        self.stream_task = QLineEdit(self.cfg.data.get("stream_task", "Kodowanie 68k AGA & testy THEA1200"))
-        row("Aktualny cel na OBS Overlay:", self.stream_task)
+        self.stream_task = QLineEdit(self.cfg.data.get("stream_task", "68k AGA & THEA1200 Dev"))
+        row("Cel na OBS Overlay:", self.stream_task)
 
-        obs_lbl = QLabel(f"Plik nakładki OBS Browser Source: {self.overlay.output_path}")
-        obs_lbl.setStyleSheet("color: #38bdf8; font-size: 12px;")
-        lay.addWidget(obs_lbl)
+        p_row = QHBoxLayout()
+        b_add = QPushButton("+ Dodaj Folder..."); b_add.clicked.connect(self.add_project)
+        b_gh = QPushButton("+ Klonuj z GitHub..."); b_gh.clicked.connect(self.clone_github)
+        p_row.addWidget(b_gh)
+        b_del = QPushButton("Usuń Projekt..."); b_del.clicked.connect(self.remove_project)
+        p_row.addWidget(b_add); p_row.addWidget(b_del); lay.addLayout(p_row)
 
-        btns = QHBoxLayout()
-        save_btn = QPushButton("Zapisz Ustawienia & Odśwież OBS")
-        save_btn.clicked.connect(self.save_all)
-        btns.addWidget(save_btn)
-        lay.addLayout(btns)
-        lay.addStretch(1)
+        save_btn = QPushButton("Zapisz Ustawienia & Odśwież IDE"); save_btn.clicked.connect(self.save_all)
+        lay.addWidget(save_btn); lay.addStretch(1)
+
+    def _register_repo(self, folder, name, cmd):
+        meta = os.path.join(folder, ".aurastudio.json")
+        if not os.path.isfile(meta):
+            with open(meta, "w", encoding="utf-8") as f:
+                json.dump({"name": name, "theme": "#0b132b;#2563eb", "build_cmd": cmd or "make"}, f, indent=2)
+        paths = self.cfg.data.setdefault("project_paths", [])
+        if folder not in paths: paths.append(folder)
+        self.cfg.save(); self.cfg.data = self.cfg.load()
+        if callable(self.on_apply): self.on_apply()
+
+    def clone_github(self):
+        url, ok = QInputDialog.getText(self, "Klonuj z GitHub", "URL repozytorium (https://github.com...):")
+        if not ok or not url.strip(): return
+        base = QFileDialog.getExistingDirectory(self, "Wybierz katalog docelowy", os.path.expanduser("~"))
+        if not base: return
+        repo_name = url.strip().rstrip("/").split("/")[-1].removesuffix(".git")
+        dest = os.path.join(base, repo_name)
+        if not os.path.exists(dest):
+            res = subprocess.run(["git", "clone", url.strip(), dest], capture_output=True, text=True)
+            if res.returncode != 0: QMessageBox.warning(self, "Git Clone", res.stderr); return
+        self._register_repo(dest, repo_name, "make")
+        QMessageBox.information(self, "GitHub", f"Sklonowano i utworzono .aurastudio.json w {dest}")
+
+    def add_project(self):
+        folder = QFileDialog.getExistingDirectory(self, "Wybierz katalog projektu", os.path.expanduser("~"))
+        if not folder: return
+        name, ok = QInputDialog.getText(self, "Nowy projekt", "Nazwa projektu:", text=os.path.basename(folder))
+        if not ok or not name.strip(): return
+        cmd, ok2 = QInputDialog.getText(self, "Komenda Build", "Polecenie budowania (opcjonalnie):", text="make")
+        if not ok2: return
+        slug = re.sub(r"[^a-zA-Z0-9_-]+", "_", name.strip().lower())
+        os.makedirs(self.cfg.user_profiles_dir, exist_ok=True)
+        fp = os.path.join(self.cfg.user_profiles_dir, f"{slug}.json")
+        data = {"name": name.strip(), "path": folder, "theme": "#0b132b;#2563eb", "build_cmd": cmd.strip() or "echo OK", "enabled": True}
+        self._register_repo(folder, name.strip(), cmd.strip())
+        QMessageBox.information(self, "Projekty", f"Dodano projekt: {name.strip()}")
+
+    def remove_project(self):
+        names = [k for k in self.cfg.data.get("projects", {}) if "Self-Dev" not in k]
+        if not names: return
+        name, ok = QInputDialog.getItem(self, "Usuń projekt", "Wybierz projekt do usunięcia:", names, 0, False)
+        if not ok or not name: return
+        for d in (self.cfg.user_profiles_dir, os.path.join(self.cfg.base_dir, "profiles")):
+            for fn in os.listdir(d) if os.path.isdir(d) else []:
+                fp = os.path.join(d, fn)
+                if fn.endswith(".json") and json.load(open(fp, encoding="utf-8")).get("name") == name:
+                    os.remove(fp)
+        self.cfg.data = self.cfg.load()
+        if callable(self.on_apply): self.on_apply()
 
     def save_all(self):
+        self.cfg.data["lang"] = self.lang_box.currentText()
         self.cfg.data["layout_mode"] = self.layout_box.currentText()
         self.cfg.data["usb_mount_base"] = self.usb_edit.text().strip()
         self.cfg.data["thea1200_max_mb"] = self.mem_spin.value()
         self.cfg.data["stream_channel"] = self.stream_url.text().strip()
         self.cfg.data["stream_task"] = self.stream_task.text().strip()
         self.cfg.save()
-        if callable(self.on_apply):
-            self.on_apply()
-        QMessageBox.information(self, "Config", "Zapisano ustawienia i zaktualizowano nakładkę OBS!")
+        if callable(self.on_apply): self.on_apply()
+        QMessageBox.information(self, "Config", "Zapisano ustawienia (PL/EN, projekty, OBS)!")
