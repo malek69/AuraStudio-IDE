@@ -8,6 +8,9 @@ from PySide6.QtCore import Qt
 from tools.project_registry import ProjectRegistry
 from tools.engine_tracker import EngineDriftTracker
 from core.patcher import TimeMachinePatcher
+from core.config import StudioConfig
+from modules.settings_pane import SettingsPane
+from modules.twitch_overlay import TwitchOverlayManager
 from core.web_bridge import WebChatBridge
 from modules.web_pane import CustomChatPane
 from modules.terminal_pane import InteractiveConsolePane
@@ -26,6 +29,8 @@ class AuraStudioIDE(QMainWindow):
         self.ide_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         self.bg_processes = []
         self.current_pdir = None
+        self.cfg = StudioConfig(self.ide_dir)
+        self.overlay = TwitchOverlayManager()
         self.registry = ProjectRegistry()
         self.tracker = EngineDriftTracker()
         self.deployer = Thea1200Deployer()
@@ -40,7 +45,8 @@ class AuraStudioIDE(QMainWindow):
         self.setWindowTitle("AuraStudio-IDE v0.6 - THEA1200 & Amiga ADA")
         self.resize(1680, 980)
 
-        splitter = QSplitter(Qt.Horizontal)
+        self.splitter = QSplitter(Qt.Horizontal)
+        splitter = self.splitter
         self.chat_pane = CustomChatPane(self)
         self.web = self.chat_pane.web
         self.bridge = WebChatBridge(self.web, lambda: self.current_pdir or self.ide_dir, self.on_bridge_done)
@@ -59,6 +65,10 @@ class AuraStudioIDE(QMainWindow):
         lbl_p.setStyleSheet("font-size: 16px; font-weight: bold;")
         top.addWidget(lbl_p)
         top.addWidget(self.project_box, 1)
+        self.mode_box = QComboBox(); self.mode_box.addItems(["2 Panele", "3 Panele", "Stream Twitch/YT"])
+        self.mode_box.setCurrentText(self.cfg.data.get("layout_mode", "3 Panele"))
+        self.mode_box.currentTextChanged.connect(self.apply_layout_mode)
+        top.addWidget(QLabel("Widok:")); top.addWidget(self.mode_box)
         ray.addLayout(top)
 
         self.emu_label = QLabel()
@@ -97,6 +107,8 @@ class AuraStudioIDE(QMainWindow):
         play.addWidget(sync_eng_btn)
         play.addWidget(docs_btn)
         self.tabs.addTab(prog_tab, "Postęp & GitHub")
+        self.settings_pane = SettingsPane(self.cfg, self.overlay, self._refresh_stream_overlay, self)
+        self.tabs.addTab(self.settings_pane, "Opcje / Config")
         ray.addWidget(self.tabs)
 
         btns = QHBoxLayout()
@@ -106,11 +118,13 @@ class AuraStudioIDE(QMainWindow):
             btns.addWidget(b)
         ray.addLayout(btns)
 
-        splitter.addWidget(right)
-        splitter.setSizes([840, 840])
+        self.mid_pane = right; self.right_dock = QWidget(); self.rd_lay = QVBoxLayout(self.right_dock); self.rd_lay.setContentsMargins(6,6,6,6)
+        splitter.addWidget(right); splitter.addWidget(self.right_dock)
+        self.term_tab_lay = tlay
         self.setCentralWidget(splitter)
         self.current_pdir = None
         self.current_diffs = []
+        self.apply_layout_mode(self.mode_box.currentText())
         if self.project_box.count() > 0:
             self.on_project_changed(self.project_box.currentText())
 
@@ -132,7 +146,8 @@ class AuraStudioIDE(QMainWindow):
     def on_bridge_done(self, ok, msg):
         if ok:
             QMessageBox.information(self, "AI Bridge", msg)
-            if self.project_box.count() > 0:
+            self.apply_layout_mode(self.mode_box.currentText())
+        if self.project_box.count() > 0:
                 self.on_project_changed(self.project_box.currentText())
         else:
             QMessageBox.warning(self, "AI Bridge - Błąd", msg)
@@ -206,6 +221,31 @@ class AuraStudioIDE(QMainWindow):
         self._cleanup_processes(); self.console.cleanup()
         self.chat_pane.cleanup()
         super().closeEvent(e)
+
+
+    def _refresh_stream_overlay(self):
+        p = self.project_box.currentText()
+        hw = self.emu_label.text()
+        task = self.cfg.data.get("stream_task", "Kodowanie 68k AGA")
+        self.overlay.update_overlay(p, task, hw)
+        if hasattr(self, "mode_box"): self.apply_layout_mode(self.cfg.data.get("layout_mode", self.mode_box.currentText()))
+
+    def apply_layout_mode(self, mode):
+        self.cfg.data["layout_mode"] = mode
+        if mode == "3 Panele":
+            self.rd_lay.addWidget(self.console)
+            self.right_dock.show()
+            self.splitter.setSizes([580, 560, 540])
+        elif mode == "Stream Twitch/YT":
+            self.rd_lay.addWidget(self.console)
+            self.right_dock.show()
+            self.resize(1600, 900)
+            self.splitter.setSizes([540, 520, 540])
+            self.overlay.update_overlay(self.project_box.currentText(), self.cfg.data.get("stream_task", "Stream Dev"), self.emu_label.text())
+        else:
+            self.term_tab_lay.addWidget(self.console, 1)
+            self.right_dock.hide()
+            self.splitter.setSizes([840, 840])
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)
