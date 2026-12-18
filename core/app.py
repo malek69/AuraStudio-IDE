@@ -10,6 +10,8 @@ from tools.engine_tracker import EngineDriftTracker
 from core.patcher import TimeMachinePatcher
 from core.web_bridge import WebChatBridge
 from modules.web_pane import CustomChatPane
+from modules.terminal_pane import InteractiveConsolePane
+from modules.emu_matrix import EmuMatrixPane
 from modules.thea1200_deploy import Thea1200Deployer
 from modules.emu_telemetry import EmuTelemetry
 from modules.script_importer import DesktopScriptImporter
@@ -62,6 +64,10 @@ class AuraStudioIDE(QMainWindow):
         ray.addWidget(self.emu_label)
 
         self.tabs = QTabWidget()
+        tt = QWidget(); tl = QVBoxLayout(tt)
+        self.console = InteractiveConsolePane(lambda: self.current_pdir or self.ide_dir, None, self)
+        self.emu_matrix = EmuMatrixPane(lambda: self.current_pdir or self.ide_dir, self.console.send_command, self)
+        tl.addWidget(self.emu_matrix); tl.addWidget(self.console, 1); self.tabs.addTab(tt, "Konsola & Testy Emu")
         self.demo_ui = DemoDirectorWidget()
         self.tabs.addTab(self.demo_ui, "Reżyser Scen / Tech-Demo")
 
@@ -93,7 +99,7 @@ class AuraStudioIDE(QMainWindow):
         ray.addWidget(self.tabs)
 
         btns = QHBoxLayout()
-        for label, fn in [("Zastosuj z Czatu", self.bridge.pull_from_chat), ("Uruchom Emu", self.run_build), ("THEA1200 USB", self.deploy_usb), ("Cofnij (Git)", self.undo_last), ("Import .sh", self.import_sh)]:
+        for label, fn in [("Wklej do Konsoli", lambda: (self.tabs.setCurrentIndex(0), self.console.paste_and_run())), ("Zastosuj z Czatu", self.bridge.pull_from_chat), ("Uruchom Emu", self.run_build), ("THEA1200 USB", self.deploy_usb), ("Cofnij (Git)", self.undo_last), ("Import .sh", self.import_sh)]:
             b = QPushButton(label)
             b.clicked.connect(fn)
             btns.addWidget(b)
@@ -136,7 +142,7 @@ class AuraStudioIDE(QMainWindow):
         proj = self.registry.projects[name]
         bg, ac = proj["theme"].split(";")
         self.setStyleSheet(self._base_qss.replace("#0b132b", bg).replace("#2563eb", ac).replace("#38bdf8", ac))
-        self.current_pdir = self.registry.find_local_path(name)
+        self.current_pdir = self.registry.find_local_path(name); self.console.set_project_dir(self.current_pdir); self.emu_matrix.run_arch_audit()
         info = self.telemetry.parse_config(project_dir=self.current_pdir)
         self.emu_label.setText(f"FS-UAE: {info['processor']}  |  JIT: {info['jit']}  |  Chip: {info['chip_ram']}  |  Fast: {info['fast_ram']}")
         self.emu_label.setStyleSheet(f"background: #0f172a; color: #38bdf8; border: 1px solid {ac}; padding: 10px; border-radius: 6px; font-size: 15px; font-weight: bold;")
@@ -148,7 +154,7 @@ class AuraStudioIDE(QMainWindow):
         self.audio_list.clear()
         for a in self.audio.scan_audio(self.current_pdir):
             self.audio_list.addItem(a["path"])
-        self.tabs.setCurrentIndex(0 if "Aura3D" in name else 1)
+        
 
     def sync_engine_diffs(self):
         if not self.current_diffs:
@@ -196,7 +202,7 @@ class AuraStudioIDE(QMainWindow):
         QMessageBox.information(self, "Import .sh", f"Zaarchiwizowano: {len(items)} skryptów")
 
     def closeEvent(self, e):
-        self._cleanup_processes()
+        self._cleanup_processes(); self.console.cleanup()
         self.chat_pane.cleanup()
         super().closeEvent(e)
 
