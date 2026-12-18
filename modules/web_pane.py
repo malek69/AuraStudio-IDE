@@ -103,7 +103,30 @@ class CustomChatPane(QWidget):
         self.web.page().runJavaScript(js, lambda _: QTimer.singleShot(60, lambda: self.web.triggerPageAction(QWebEnginePage.Paste)))
 
     def get_last_turn_commands(self, cb):
-        cb((self.web.selectedText() or QApplication.clipboard().text() or "").strip())
+        sel = self.web.selectedText().strip()
+        if sel: cb(sel); return
+        def _on_txt(txt):
+            from PySide6.QtWidgets import QDialog, QVBoxLayout, QCheckBox, QPushButton, QLabel
+            t = (txt or "").replace("\xa0", " ")
+            blks = []
+            for seg in t.split("Użyj kodu z rozwagą")[:-1][-5:]:
+                ls = [l for l in seg.splitlines() if l.strip() not in ("bash", "sh", "python", "Skopiuj kod do schowka")]
+                cur = []
+                for l in reversed(ls):
+                    if l.startswith(("python3 ", "cd ", "mkdir ", "cat ", "source ", "git ", "make", "./")) or cur:
+                        cur.append(l)
+                        if l.startswith(("python3 ", "cd ", "mkdir ", "cat ", "source ", "git ", "make", "./")): break
+                if cur: blks.append("\n".join(reversed(cur)))
+            if not blks: cb((QApplication.clipboard().text() or "").strip()); return
+            dlg = QDialog(self); dlg.setWindowTitle("Wybierz bloki do wykonania"); dlg.resize(560, 280)
+            lay = QVBoxLayout(dlg); lay.addWidget(QLabel("Zaznacz czesci z odpowiedzi AI do uruchomienia:"))
+            chks = []
+            for i, b in enumerate(blks, 1):
+                c = QCheckBox(f"[{i}] {b.splitlines()[0][:65]} ({len(b.splitlines())} lin.)")
+                c.setChecked(i == len(blks) or len(b) > 45); c.setToolTip(b); lay.addWidget(c); chks.append((c, b))
+            btn = QPushButton("Wykonaj zaznaczone"); btn.clicked.connect(dlg.accept); lay.addWidget(btn)
+            if dlg.exec(): cb("\n".join(b for c, b in chks if c.isChecked()))
+        self.web.page().toPlainText(_on_txt)
 
     def cleanup(self):
         self.web.setPage(None)
