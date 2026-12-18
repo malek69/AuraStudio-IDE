@@ -35,11 +35,18 @@ class WebChatBridge:
                 return
 
         if self.web and hasattr(self.web, "page"):
-            self.web.page().toPlainText(self._on_page_text)
+            js = "Array.from(document.querySelectorAll('pre,code')).map(e=>e.innerText).filter(t=>t.includes('<<<AURA_FILE')).join('\n')"
+            self.web.page().runJavaScript(js, self._on_js_blocks)
         else:
             self._open_file_dialog()
 
     pull_from_clipboard = pull_from_chat
+
+    def _on_js_blocks(self, js_txt):
+        if js_txt and "<<<AURA_FILE" in js_txt:
+            self._parse_and_save(js_txt, take_last_only=True)
+        else:
+            self.web.page().toPlainText(self._on_page_text)
 
     def _on_page_text(self, page_txt):
         if page_txt and "<<<AURA_FILE" in page_txt:
@@ -85,7 +92,7 @@ class WebChatBridge:
             pdir = self.ide_dir
 
         txt = txt.replace("\xa0", " ").replace("\u200b", "")
-        matches = re.findall(r'<<<AURA_FILE\s+path="([^"]+)">>>\s*\n?(.*?)<<<END_FILE>>>', txt, re.S)
+        matches = re.findall(r'<<<AURA_FILE\s+path=["“”]([^"“”]+)["“”]>>>\s*\n?(.*?)<<<END_FILE>>>', txt, re.S)
         if not matches:
             self.on_done(False, "Brak znacznika <<<AURA_FILE>>> w czacie ani w schowku.")
             return
