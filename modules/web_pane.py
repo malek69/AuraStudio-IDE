@@ -45,11 +45,37 @@ class CustomChatPane(QWidget):
         self.page.featurePermissionRequested.connect(self._on_perm)
 
         self.web.urlChanged.connect(self._on_url_changed)
+        self.web.titleChanged.connect(self._on_title_copy)
+        self.web.loadFinished.connect(self._inject_copy_fix)
         self.web.setUrl(QUrl(self.url_edit.text()))
         lay.addWidget(self.web, 1)
 
     def _on_perm(self, url, feat):
         self.page.setFeaturePermission(url, feat, QWebEnginePage.PermissionPolicy.PermissionGrantedByUser)
+
+    def _on_title_copy(self, t):
+        if t and t.startswith("AURA_COPY_B64:"):
+            import base64
+            try: QApplication.clipboard().setText(base64.b64decode(t[14:]).decode("utf-8"))
+            except Exception: pass
+
+    def _inject_copy_fix(self, ok):
+        if not ok: return
+        js = """if (!window._auraCopyHook) { window._auraCopyHook = true;
+            document.addEventListener("click", e => {
+                const b = e.target.closest("button");
+                if (!b) return;
+                const lb = ((b.getAttribute("aria-label")||"") + " " + (b.title||"") + " " + b.innerText).toLowerCase();
+                if (!lb.includes("kopiuj") && !lb.includes("copy")) return;
+                const box = b.closest("code-block, .code-block, pre") || b.parentElement?.parentElement;
+                const pre = box ? (box.tagName === "PRE" ? box : box.querySelector("pre")) : null;
+                if (pre) {
+                    const txt = (pre.querySelector("code") || pre).innerText;
+                    document.title = "AURA_COPY_B64:" + btoa(unescape(encodeURIComponent(txt)));
+                }
+            }, true);
+        }"""
+        self.web.page().runJavaScript(js)
 
     def _on_url_changed(self, u):
         url_str = u.toString()
@@ -80,15 +106,14 @@ class CustomChatPane(QWidget):
         sel = self.web.selectedText().strip()
         if sel: cb(sel); return
         js = """(() => {
-            const turns = [...document.querySelectorAll('model-response, [data-message-author-role="model"], [data-message-author-role="assistant"], .model-response-text')];
+            const turns = [...document.querySelectorAll('model-response, .response-container, message-content, [data-message-author-role="model"], [data-message-author-role="assistant"]')].filter(e => !e.closest('user-query, [data-message-author-role="user"]'));
             const root = turns.length ? turns[turns.length - 1] : document.body;
-            const codes = [...root.querySelectorAll('pre code, pre')]
-                .filter(el => !el.closest('pre') || el.tagName === 'CODE')
-                .map(el => el.innerText.trim())
-                .filter(t => t && !t.includes('<<<AURA_FILE'));
-            return [...new Set(codes)].join('\n');
+            const pres = [...root.querySelectorAll('pre')].filter(el => !el.closest('user-query, [data-message-author-role="user"]'));
+            const codes = pres.map(el => (el.querySelector('code') || el).innerText.trim()).filter(t => t && !t.includes('<<<AURA_FILE'));
+            return [...new Set(codes)].join('
+');
         })()"""
-        self.web.page().runJavaScript(js, lambda res: cb((res or "").strip()))
+        self.web.page().runJavaScript(js, lambda res: cb((res or "").strip() or "echo [Wykonaj ODP AI] Nie znaleziono blokow kodu w ostatniej odpowiedzi."))
 
     def cleanup(self):
         self.web.setPage(None)

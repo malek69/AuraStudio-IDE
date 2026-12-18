@@ -34,7 +34,7 @@ class MilestoneRibbon(QWidget):
         self.lbl = QLabel("ROADMAP"); self.lbl.setStyleSheet("font-weight:bold;color:#38bdf8;font-size:12px;")
         self.b_tog = QPushButton("Zaliczone (0) ▸"); self.b_tog.setCheckable(True); self.b_tog.setStyleSheet("padding:2px 6px;font-size:11px;")
         self.b_tog.clicked.connect(self._toggle_done)
-        b_git = QPushButton("Git ↑"); b_git.setFixedWidth(48); b_git.setToolTip("Sync README & ROADMAP na GitHub"); b_git.clicked.connect(self._sync_git)
+        b_git = QPushButton("Git ↑"); b_git.setStyleSheet("padding:2px 8px;font-size:11px;min-width:48px;"); b_git.setToolTip("Sync README & ROADMAP na GitHub"); b_git.clicked.connect(self._sync_git)
         hdr.addWidget(self.lbl, 1); hdr.addWidget(self.b_tog); hdr.addWidget(b_git); lay.addLayout(hdr)
         from PySide6.QtWidgets import QProgressBar
         self.pbar = QProgressBar(); self.pbar.setFixedHeight(20); self.pbar.setAlignment(Qt.AlignCenter)
