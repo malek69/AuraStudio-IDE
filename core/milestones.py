@@ -31,5 +31,6 @@ def add_ms(pdir, txt):
     fp = find_doc(pdir) or os.path.join(pdir, "ROADMAP.md")
     cur = open(fp, encoding="utf-8", errors="ignore").read() if os.path.isfile(fp) else ""
     with open(fp, "a", encoding="utf-8") as f:
+        if not cur.strip(): f.write("# Roadmap & Kamienie Milowe\n\n")
         if cur and not cur.endswith("\n"): f.write("\n")
         f.write(f"- [ ] {txt}\n")

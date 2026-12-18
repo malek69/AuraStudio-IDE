@@ -115,9 +115,12 @@ class AuraStudioIDE(QMainWindow):
         sync_eng_btn.clicked.connect(self.sync_engine_diffs)
         docs_btn = QPushButton("Generuj CHANGELOG (PL+EN)")
         docs_btn.clicked.connect(self.generate_docs)
+        rm_btn = QPushButton("Aktualizuj README & ROADMAP + Push")
+        rm_btn.clicked.connect(self.sync_readme_docs)
         play.addWidget(self.progress_view)
         play.addWidget(sync_eng_btn)
         play.addWidget(docs_btn)
+        play.addWidget(rm_btn)
         self.tabs.addTab(prog_tab, "GitHub")
         self.settings_pane = SettingsPane(self.cfg, self.overlay, self._refresh_stream_overlay, self)
         self.stream_pane = StreamAndPromptPane(lambda: self.current_pdir or self.ide_dir, self.chat_pane.paste_text_into_chat, self.overlay, self.ms_ribbon.reload, self)
@@ -213,6 +216,12 @@ class AuraStudioIDE(QMainWindow):
             wb = os.path.join(self.current_pdir, "tools", "solaris_workbench.py")
             if os.path.exists(wb):
                 self._spawn_tracked(["python3", wb], cwd=self.current_pdir)
+
+    def sync_readme_docs(self):
+        if not self.current_pdir: return
+        _, msg = self.docs.sync_readme_roadmap(self.current_pdir, self.project_box.currentText())
+        self.progress_view.setPlainText(self.docs.summarize_recent_commits(self.current_pdir))
+        QMessageBox.information(self, "GitHub Docs", msg)
 
     def generate_docs(self):
         if not self.current_pdir:
