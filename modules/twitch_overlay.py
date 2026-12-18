@@ -27,7 +27,7 @@ class TwitchOverlayManager:
 
     def update_overlay(self, project, current_task, hardware_info):
         os.makedirs(os.path.dirname(self.output_path), exist_ok=True)
-        html = HTML_TEMPLATE.format(project=project, task=current_task, hardware=hardware_info)
+        html = HTML_TEMPLATE.replace("{project}", str(project)).replace("{task}", str(current_task)).replace("{hardware}", str(hardware_info))
         with open(self.output_path, "w", encoding="utf-8") as f:
             f.write(html)
         return self.output_path
