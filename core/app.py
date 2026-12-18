@@ -249,7 +249,7 @@ class AuraStudioIDE(QMainWindow):
             self.splitter.setSizes(self.cfg.data.get("sizes_3 Panele", [580, 560, 540]))
         elif mode == "Stream Twitch/YT":
             self.stream_pane.anon_enabled = True
-            self.console.anon_mode = True
+            self.console.anon_mode = False
             self.web.setZoomFactor(1.35)
             self.chat_pane.url_edit.setEchoMode(self.chat_pane.url_edit.EchoMode.Password)
             self.console.cwd_lbl.setText(anonymize_text(self.console.cwd_lbl.text()))
