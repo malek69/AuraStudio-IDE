@@ -4,14 +4,14 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, QComboBox, QButtonGroup, QPushButton, QTextEdit, QCheckBox, QLineEdit, QInputDialog, QMessageBox)
 
 PROFILES = {
-    "THEA1200 Stock v1.0.5 (Amiberry WHDBoot)": ("amiberry", "68040", True, "8192", "--autoload {art} -s cpu_model=68040 -s cpu_speed=max -s cachesize=8192 -s immediate_blits=true -G"),
+    "THEA1200 v1.0.5 (Amiberry Lite 5.8.10)": ("amiberry", "68040", True, "8192", "--autoload {art} -s cpu_model=68040 -s cpu_speed=max -s cachesize=8192 -s immediate_blits=true -G"),
     "A1200 Turbo 68030 JIT (FS-UAE .zip)": ("fsuae", "68030", True, "32768", "--amiga_model=A1200"),
     "A1200 Baremetal 68020 (FS-UAE)": ("fsuae", "68020", False, "4096", "--amiga_model=A1200"),
     "A1200 Extreme 68060 JIT (FS-UAE)": ("fsuae", "68060", True, "32768", "--amiga_model=A1200"),
     "Amulet Emu (A1200 / THEA1200)": ("amulet", "68040", True, "8192", "{art}"),
     "RetroArch PUAE (WHDLoad .lha)": ("retroarch", "68020", False, "8192", "-L puae_libretro.so {art}"),
 }
-ARCH_RULES = "THEA1200 v1.0.5: Chip RAM 2MB | ExpMem <= 7.5MB ($00780000) | .slave bez HUNK_RELOC32 i movec | .lha bez S/startup-sequence | .zip z S/startup-sequence"
+ARCH_RULES = "THEA1200 v1.0.5 (Amiberry Lite 5.8.10, exFAT, bez wymogu Games/): Chip RAM 2MB | ExpMem <= 7.5MB ($00780000) | .slave bez HUNK_RELOC32 i movec | .lha bez S/startup-sequence | .zip z S/startup-sequence"
 
 class EmuMatrixPane(QWidget):
     def __init__(self, get_pdir_fn, run_cmd_fn, parent=None):
@@ -145,7 +145,7 @@ class EmuMatrixPane(QWidget):
         if not art:
             for k, t in [("art", "PACZKA"), ("mem", "EXPMEM <=7.5M"), ("slave", ".SLAVE HUNK"), ("whd", "WHDBOOT")]: self._set_badge(k, t, "BRAK", "idle")
             self.info_box.setPlainText(f"Brak paczki .lha/.zip w {pdir}\n\n{ARCH_RULES}"); return
-        sz = os.path.getsize(art) / 1048576; warns = []; unp = sz; slaves = []; has_ss1 = False
+        sz = os.path.getsize(art) / 1048576; warns = []; unp = sz; slaves = []; infos = set(); has_ss1 = False
         self._set_badge("art", "PACZKA", f"{os.path.basename(art)} ({sz:.1f}M)", "ok")
         if art.lower().endswith(".lha"):
             tmp = tempfile.mkdtemp(prefix="aura_audit_")
@@ -155,9 +155,12 @@ class EmuMatrixPane(QWidget):
                     fp = os.path.join(r, f); tb += os.path.getsize(fp); rel = os.path.relpath(fp, tmp).lower()
                     if rel == "s/startup-sequence": has_ss1 = True
                     if rel.endswith(".slave"): slaves.append(fp)
+                    if rel.endswith(".info"): infos.add(rel[:-5])
             unp = tb / 1048576
             if has_ss1: warns.append("BLAD WHDLoad: Paczka zawiera S/startup-sequence!")
             if not slaves: warns.append("BLAD WHDLoad: Brak pliku .slave!")
+            for sl in slaves:
+                if os.path.relpath(sl, tmp).lower()[:-6] not in infos: warns.append(f"BLAD WHDBoot: Brak ikony {os.path.basename(sl)[:-6]}.info!")
             sl_ok = bool(slaves)
             for sl in slaves:
                 reloc, mvc = self._audit_slave_hunk(sl)
