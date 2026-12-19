@@ -1,4 +1,4 @@
 # PROJEKT: Aura3D AGA Engine
-- Ścieżka: `~/aura3d-aga-engine`
-- Cel: Silnik 3D AGA 640x480 Non-Interlaced (256 kolorów, Gouraud + Phong, 16-bit Z-Buffer, audio Paula 28 kHz, ABI v2.0 IPC).
-- Zadanie bieżące: 
+- **Ścieżka:** `~/aura3d-aga-engine`
+- **Cel:** Modułowy silnik 3D AGA 640x480 (256 kolorów, teksturowanie UV + 16-bit Z-Buffer, oświetlenie kierunkowe 3D, system 64 cząsteczek 3D, audio Paula 28 kHz).
+- **Zadanie bieżące:** Synchronizacja zoptymalizowanych modułów `engine/` (`aura3d_*.i`, `c2p_chunky.i`, `paula_*.i`) z repozytorium `freespace2-thea1200`.

@@ -1,16 +1,17 @@
+import struct, tempfile
 import os, json, shlex, shutil, subprocess
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, QComboBox, QButtonGroup, QPushButton, QTextEdit, QCheckBox, QLineEdit, QInputDialog, QMessageBox)
 
 PROFILES = {
-    "THEA1200 Stock v1.0.0 (Amiberry)": ("amiberry", "68040", True, "7680", "--autoload {art} -G"),
-    "Amulet Emu (A1200 / THEA1200)": ("amulet", "68040", True, "7680", "{art}"),
+    "THEA1200 Stock v1.0.5 (Amiberry WHDBoot)": ("amiberry", "68040", True, "8192", "--autoload {art} -s cpu_model=68040 -s cpu_speed=max -s cachesize=8192 -s immediate_blits=true -G"),
+    "A1200 Turbo 68030 JIT (FS-UAE .zip)": ("fsuae", "68030", True, "32768", "--amiga_model=A1200"),
     "A1200 Baremetal 68020 (FS-UAE)": ("fsuae", "68020", False, "4096", "--amiga_model=A1200"),
-    "A1200 Turbo 68040 (FS-UAE JIT)": ("fsuae", "68040", True, "8192", "--amiga_model=A1200"),
-    "A1200 Extreme 68060 (FS-UAE Z3)": ("fsuae", "68060", True, "32768", "--amiga_model=A1200"),
+    "A1200 Extreme 68060 JIT (FS-UAE)": ("fsuae", "68060", True, "32768", "--amiga_model=A1200"),
+    "Amulet Emu (A1200 / THEA1200)": ("amulet", "68040", True, "8192", "{art}"),
     "RetroArch PUAE (WHDLoad .lha)": ("retroarch", "68020", False, "8192", "-L puae_libretro.so {art}"),
 }
-ARCH_RULES = "THEA1200 / A1200: Chip RAM 2MB | ExpMem <= 7.5MB | .slave bez HUNK_RELOC32 i movec | .lha bez S/startup-sequence"
+ARCH_RULES = "THEA1200 v1.0.5: Chip RAM 2MB | ExpMem <= 7.5MB ($00780000) | .slave bez HUNK_RELOC32 i movec | .lha bez S/startup-sequence | .zip z S/startup-sequence"
 
 class EmuMatrixPane(QWidget):
     def __init__(self, get_pdir_fn, run_cmd_fn, parent=None):
@@ -39,7 +40,7 @@ class EmuMatrixPane(QWidget):
         for cid in ["68020", "68030", "68040", "68060"]:
             b = QPushButton(cid); b.setCheckable(True); b.setStyleSheet(st_btn); b.clicked.connect(lambda _, x=cid: self._pick_cpu(x))
             self.cpu_btns[cid] = b; r2.addWidget(b)
-        self.ram_box = QComboBox(); self.ram_box.addItems(["4096", "7680", "8192", "32768"])
+        self.ram_box = QComboBox(); self.ram_box.addItems(["4096", "16384", "8192", "32768"])
         self.chk_jit = QCheckBox("JIT"); self.chk_fs = QCheckBox("Fullscreen"); self.chk_aud = QCheckBox("Auto-Audyt"); self.chk_aud.setChecked(True)
         r2.addWidget(QLabel("Fast:")); r2.addWidget(self.ram_box); r2.addWidget(self.chk_jit); r2.addWidget(self.chk_fs); r2.addWidget(self.chk_aud); lay.addLayout(r2)
         r3 = QHBoxLayout(); r3.addWidget(QLabel("Opcje / Binarka:"))
@@ -62,7 +63,7 @@ class EmuMatrixPane(QWidget):
     def get_all_profiles(self):
         out = dict(PROFILES)
         for name, it in self._cfg("custom_emus", {}).items():
-            out[name] = (it.get("emu", "custom"), it.get("cpu", "68040"), bool(it.get("jit", True)), str(it.get("fast", "7680")), it.get("cmd", ""))
+            out[name] = (it.get("emu", "custom"), it.get("cpu", "68040"), bool(it.get("jit", True)), str(it.get("fast", "16384")), it.get("cmd", ""))
         return out
 
     def _pick_emu(self, eid):
@@ -167,7 +168,7 @@ class EmuMatrixPane(QWidget):
             self._set_badge("whd", "WHDBOOT", "BRAK SS1" if not has_ss1 else "MA SS1!", "ok" if not has_ss1 else "err")
         else:
             self._set_badge("slave", ".SLAVE HUNK", "TRYB ZIP", "idle"); self._set_badge("whd", "WHDBOOT", "TRYB ZIP", "idle")
-        if unp > 7.5: warns.append(f"BLAD: Rozmiar {unp:.2f} MB > 7.5 MB ExpMem!"); self._set_badge("mem", "EXPMEM <=7.5M", f"{unp:.2f} MB!", "err")
+        if unp > 7.5: warns.append(f"BLAD: Rozmiar {unp:.2f} MB > 7.5 MB ExpMem (limit THEA1200 v1.0.5)!"); self._set_badge("mem", "EXPMEM <=7.5M", f"{unp:.2f} MB!", "err")
         elif unp > 6.8: warns.append(f"UWAGA: Rozmiar {unp:.2f} MB blisko 7.5 MB!"); self._set_badge("mem", "EXPMEM <=7.5M", f"{unp:.2f} MB", "warn")
         else: self._set_badge("mem", "EXPMEM <=7.5M", f"{unp:.2f} MB OK", "ok")
         st = "OK - 100% zgodne z THEA1200 / A1200!" if not warns else "\n".join(warns)
@@ -186,11 +187,11 @@ class EmuMatrixPane(QWidget):
             fs = f"--filesystem={usb}" if os.path.isdir(usb) else f"--filesystem={os.path.dirname(art)}"
             c = self._cfg("cmd_amiberry", "amiberry" if shutil.which("amiberry") else f"flatpak run {fs} com.blitterstudio.amiberry")
             gs = "-G" if self.chk_fs.isChecked() else ""
-            self.run_cmd(f"{c} --autoload {q} {gs}".strip())
+            self.run_cmd(f"{c} --autoload {q} -s cpu_model=68040 -s cpu_speed=max -s cachesize=8192 -s immediate_blits=true {gs}".strip())
         elif emu == "retroarch": self.run_cmd(f"{self._cfg('cmd_retroarch', 'retroarch')} -L puae_libretro.so {q}")
         else:
             c = shlex.quote(self._find_amulet_bin()) if emu == "amulet" else self._cfg("cmd_fsuae", "fs-uae")
             z3 = "--zorro_iii_memory=32768" if fast == "32768" else ""; fmem = "8192" if fast == "32768" else fast
             fs_fl = "--fullscreen=1" if self.chk_fs.isChecked() else ""
-            ext_cmd = f"unzip -q {q} -d /tmp/aura_test_emu" if art.lower().endswith(".zip") else f"mkdir -p /tmp/aura_test_emu && (cd /tmp/aura_test_emu && lha x -q {q})"
+            ext_cmd = f"unzip -q {q} -d /tmp/aura_test_emu" if art.lower().endswith(".zip") else f"mkdir -p /tmp/aura_test_emu/S && (cd /tmp/aura_test_emu && lha x -q {q}) && printf \"cd AstralFrontier_OpenSpace_AGA\\nAstralFrontier\\n\" > /tmp/aura_test_emu/S/startup-sequence"
             self.run_cmd(f"rm -rf /tmp/aura_test_emu && {ext_cmd} && {c} --amiga_model=A1200 --cpu={cpu} --jit_compiler={jit} --chip_memory=2048 --fast_memory={fmem} {z3} {fs_fl} --floppy_drive_0_sounds=0 --hard_drive_0=/tmp/aura_test_emu")

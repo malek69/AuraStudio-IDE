@@ -109,7 +109,7 @@ class AuraStudioIDE(QMainWindow):
         self.d1 = _dk(tr(self.cfg,"docks")[0], self.ms_ribbon, Qt.TopDockWidgetArea); self.d2 = _dk(tr(self.cfg,"docks")[1], self.tabs, Qt.TopDockWidgetArea); self.dhost.splitDockWidget(self.d1, self.d2, Qt.Horizontal); self.d3 = _dk(tr(self.cfg,"docks")[2], self.console, Qt.BottomDockWidgetArea); ray.addWidget(self.dhost, 1); self.dhost.resizeDocks([self.d1, self.d2], [290, 560], Qt.Horizontal); self.dhost.resizeDocks([self.d1, self.d3], [320, 420], Qt.Vertical)
 
         cb = QHBoxLayout()
-        for l, f in [("Wklej do Konsoli", self.console.paste_and_run), ("Wykonaj ODP AI", lambda: self.chat_pane.get_last_turn_commands(self.console.send_command)), ("Wklej wynik do Czatu", self.console.push_output_to_chat), ("Zastosuj z Czatu", self.bridge.pull_from_chat), ("Cofnij (Git)", self.undo_last)]: b=QPushButton(l); b.clicked.connect(f); cb.addWidget(b)
+        for l, f in [("Wklej do Konsoli", self.console.paste_and_run), ("Wklej wynik do Czatu", self.console.push_output_to_chat), ("Zastosuj z Czatu", self.bridge.pull_from_chat), ("Cofnij (Git)", self.undo_last)]: b=QPushButton(l); b.clicked.connect(f); cb.addWidget(b)
         llay.addLayout(cb); pb = QHBoxLayout()
         for l, f in [("Uruchom App Amiga", self.emu_matrix.launch_selected_test), ("Uruchom Build", self.run_build), ("THEA1200 USB", self.deploy_usb)]: b=QPushButton(l); b.clicked.connect(f); pb.addWidget(b)
         ray.addLayout(pb)
@@ -150,8 +150,8 @@ class AuraStudioIDE(QMainWindow):
 
     def _sync_emu_banner(self, prof_name=None):
         name = prof_name or self.emu_matrix.prof_box.currentText()
-        emu, cpu, jit, fast, _ = self.emu_matrix.get_all_profiles().get(name, ("amiberry", "68040", True, "7680", ""))
-        mem = "7.5 MB ExpMem" if emu == "amiberry" else ("32 MB Z3" if cpu == "68060" else f"{int(fast)//1024} MB Fast")
+        emu, cpu, jit, fast, _ = self.emu_matrix.get_all_profiles().get(name, ("amiberry", "68040", True, "16384", ""))
+        mem = "16 MB ExpMem" if emu == "amiberry" else ("32 MB Z3" if cpu == "68060" else f"{int(fast)//1024} MB Fast")
         short = name.split("(")[0].strip()
         self.emu_label.setText(f"{short}  |  {emu.upper()}  |  MC{cpu} (JIT: {'ON' if jit else 'OFF'})  |  Chip: 2 MB + {mem}")
 
@@ -199,7 +199,7 @@ class AuraStudioIDE(QMainWindow):
         self.demo_ui.load_project(self.current_pdir)
         self.workshop_pane.reload()
         for a in self.audio.scan_audio(self.current_pdir):
-            self.audio_list.addItem(a["path"])
+            if hasattr(self, "audio_list"): self.audio_list.addItem(a["path"])
         
 
     def sync_engine_diffs(self):

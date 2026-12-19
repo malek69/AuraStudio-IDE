@@ -8,9 +8,10 @@
        `source ~/AuraStudio-IDE/agent.sh && save sciezka/plik.py "BASE64"`
      * **Przycisk `Zastosuj z Czatu`:** pełna treść pliku ujęta w znaczniki:
        `<<<AURA_FILE path="sciezka/plik.py">>>` ... `<<<END_FILE>>>`
-2. **Architektura Amiga 1200 / THEA1200 (Stock Firmware v1.0.0):**
-   - Chip RAM: `2 MB` (`$000000-$1FFFFF`), ExpMem WHDLoad: maksymalnie **`7.5 MB`** (`$00780000`).
-   - Plik `.slave` kompiluj wyłącznie z `-m68020 -Fhunkexe -kick1hunks -no-opt -nosym` (bez `HUNK_RELOC32` i bez uprzywilejowanego `movec`).
-   - Archiwa `.lha` dla WHDBoot **nie mogą** zawierać katalogu `S/startup-sequence`.
+
+2. **Architektura Amiga 1200 / THEA1200 (Stock Firmware v1.0.5):**
+   - Chip RAM: `2 MB` (`$000000-$1FFFFF`), ExpMem WHDLoad: maksymalnie **`7.5 MB` (`$00780000`)**.
+   - Plik `.slave` kompiluj wyłącznie z `-m68020 -Fhunkexe -kick1hunks -no-opt -nosym` (bez `HUNK_RELOC32`, bez `movec` w trybie User i z minimum 32 slotami w tablicy hunków `hb`).
+   - Archiwa `.lha` dla WHDBoot **nie mogą** zawierać katalogu `S/startup-sequence`; archiwa `_THEA1200.zip` dla FS-UAE i dysków AmigaOS **zawierają** `S/startup-sequence`.
    - Bezpieczna głośność Pauli DMA: `#22-#28` (`$0016-$001c`).
    - W pliku `AGS/Amiga Game Selector.cfg` nigdy nie zmieniaj `z3mem_size`, `fastmem_size` ani `cpu_model` (zgodność ze stanem `.uss`).

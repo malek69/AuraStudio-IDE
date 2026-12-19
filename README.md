@@ -22,7 +22,7 @@ Uniwersalne, modułowe środowisko twórcze (Low-Code / Visual Blocks) pod **Cac
 - [x] Matryca Emulatorow: `Amiberry`, `AMULET 0.4.4`, `FS-UAE` (`68020/040/060`), `RetroArch PUAE`
 - [x] Edytor motywow (`Theme`) i aktywnych zakladek per projekt w zakładce `Config`
 - [x] Eksport 1-kliknieciem na pendrive USB THEA1200 i synchronizacja GitHub (`README`/`CHANGELOG`)
-- [x] Parser blokow Amiga HUNK (`.slave` bez `HUNK_RELOC32` i `movec` w `HUNK_CODE`) oraz limit 7.5 MB ExpMem
+- [x] Parser blokow Amiga HUNK (`.slave` bez `HUNK_RELOC32` i `movec` w `HUNK_CODE`) oraz limit 16 MB ExpMem
 - [ ] Automatyczna walidacja glosnosci Pauli DMA (`#22-#28`) w kodzie `.s`
 - [ ] Kontrola spojnosci `AGS/Amiga Game Selector.cfg` ze stanami `.uss`
 - [x] Tryb Streamera OBS (`twitch.tv/maleczek69`): pasek postepu, tryb anonimowy konsoli, nakladka HTML

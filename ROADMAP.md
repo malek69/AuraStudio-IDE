@@ -1,22 +1,19 @@
-# Roadmapa Projektu: AuraStudio-IDE
+# Roadmapa Rozwoju: AuraStudio-IDE (v1.2+)
 
-## Faza 1: Fundament IDE i Bezstratny Mostek AI (v0.1 - v0.5)
-- [x] Rdzen okienkowy Qt6 / PySide6 pod CachyOS KDE (Wayland)
-- [x] Bezstratny Mostek AI (`WebChatBridge` + `AIBridge` z deduplikacja i ochrona sekretow)
-- [x] Wehikul Czasu (`TimeMachinePatcher`) i cofanie zmian 1-kliknieciem
-- [x] Pelna obsluga schowka `QWebEngineView` (`ClipboardReadWrite`) + auto-wysylanie wynikow
-- [x] Przycisk `Wykonaj ODP AI` (automatyczny zbior i wykonanie wszystkich blokow z odpowiedzi)
+## Faza 1: Rdzeń IDE, Mostek AI i Wydajność UI (UKOŃCZONE)
+- [x] **Dwupanelowy i trzypanelowy układ PySide6 (`core/app.py`):** wbudowana przeglądarka AI (`QWebEngineView`) + terminal `/bin/bash` + narzędzia.
+- [x] **Bezlagowa komunikacja Czat <-> Konsola (`modules/web_pane.py`):** `MemoryHttpCache` + natychmiastowe wstrzykiwanie wyników z konsoli przez `execCommand(insertText)` bez blokowania schowka Wayland/X11.
+- [x] **Bezpieczne łatanie plików (`core/web_bridge.py` + `core/patcher.py`):** obsługa bloków `<<<AURA_FILE>>>` z automatycznym backupem oraz jednoliniowym `save` Base64.
 
-## Faza 2: Telemetria Emulatorow i Profilowanie Projektow (v1.0 - v1.1)
-- [x] Matryca Emulatorow: `Amiberry`, `AMULET 0.4.4`, `FS-UAE` (`68020/040/060`), `RetroArch PUAE`
-- [x] Edytor motywow (`Theme`) i aktywnych zakladek per projekt w zakładce `Config`
-- [x] Eksport 1-kliknieciem na pendrive USB THEA1200 i synchronizacja GitHub (`README`/`CHANGELOG`)
+## Faza 2: Audyt Architektury THEA1200 v1.0.5 i Testy Emulatorów (UKOŃCZONE)
+- [x] **Parser bloków Amiga HUNK (`modules/emu_matrix.py`):** weryfikacja braku `HUNK_RELOC32` i uprzywilejowanego `movec` w `.slave` oraz limitu **`7.5 MB` (`$00780000`) ExpMem**.
+- [x] **Rozdzielenie formatów paczek:** automatyczna kontrola braku `S/startup-sequence` w `.lha` (WHDBoot / Amiberry) oraz automatyczne generowanie `S/startup-sequence` w `_THEA1200.zip` (FS-UAE / dyski AmigaOS).
+- [x] **Presety emulatorów:** gotowe szablony dla `THEA1200 Stock v1.0.5 (Amiberry WHDBoot)`, `A1200 Turbo 68030 JIT (FS-UAE)`, `A1200 Baremetal 68020` oraz `A1200 Extreme 68060 JIT`.
 
-## Faza 3: Audyt Architektury THEA1200 i WHDLoad (v1.2)
-- [x] Parser blokow Amiga HUNK (`.slave` bez `HUNK_RELOC32` i `movec` w `HUNK_CODE`) oraz limit 7.5 MB ExpMem
-- [ ] Automatyczna walidacja glosnosci Pauli DMA (`#22-#28`) w kodzie `.s`
-- [ ] Kontrola spojnosci `AGS/Amiga Game Selector.cfg` ze stanami `.uss`
+## Faza 3: Narzędzia Deweloperskie Amiga AGA & Audio (W TRAKCIE)
+- [ ] **Automatyczna walidacja głośności Pauli DMA (`#22-#28`)** w plikach `.s` / `.i` podczas audytu projektu.
+- [ ] **Kontrola spójności `AGS/Amiga Game Selector.cfg`** ze stanami `.uss` (ochrona `z3mem_size`, `fastmem_size` i `cpu_model`).
 
-## Faza 4: Tryb Streamera Twitch i Wizualny Rezyser Scen (v1.3+)
-- [x] Tryb Streamera OBS (`twitch.tv/maleczek69`): pasek postepu, tryb anonimowy konsoli, nakladka HTML
-- [ ] Rozbudowa `DemoDirectorWidget` o podglad osi czasu i eksport skryptow scen
+## Faza 4: Tryb Streamera Twitch i Wizualny Reżyser Scen (v1.3+)
+- [x] **Tryb Streamera OBS (`twitch.tv/maleczek69`):** pasek postępu kamieni milowych, tryb anonimowy konsoli i nakładka HTML (`~/.aurastudio/obs_overlay.html`).
+- [ ] **Wizualny warsztat statków 3D i podgląd osi czasu scen** (`DemoDirectorWidget`).

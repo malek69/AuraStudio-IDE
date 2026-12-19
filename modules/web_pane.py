@@ -1,4 +1,4 @@
-import os, json
+import os, json, base64
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLineEdit, QPushButton, QApplication
 from PySide6.QtCore import QTimer, QUrl
 from PySide6.QtWebEngineWidgets import QWebEngineView
@@ -16,24 +16,25 @@ class CustomChatPane(QWidget):
         resume_btn = QPushButton("Ostatni Czat")
         home_btn = QPushButton("Start")
         save_btn = QPushButton("Zapisz Start")
+        reload_btn = QPushButton("Odśwież")
         copy_sel_btn = QPushButton("Kopiuj z Czatu")
 
         go_btn.clicked.connect(lambda: self.web.setUrl(QUrl(self.url_edit.text().strip())))
         resume_btn.clicked.connect(self.resume_last_chat)
         home_btn.clicked.connect(lambda: self.web.setUrl(QUrl(self._load_url(prefer_last=False))))
         save_btn.clicked.connect(self._save_home_url)
+        reload_btn.clicked.connect(lambda: self.web.reload())
         copy_sel_btn.clicked.connect(self.copy_selected_to_clipboard)
 
-        bar.addWidget(self.url_edit, 1)
-        bar.addWidget(go_btn)
-        bar.addWidget(resume_btn)
-        bar.addWidget(home_btn)
-        bar.addWidget(save_btn)
-        bar.addWidget(copy_sel_btn)
+        for w in (go_btn, resume_btn, home_btn, save_btn, reload_btn, copy_sel_btn):
+            bar.addWidget(w)
+        bar.insertWidget(0, self.url_edit, 1)
         lay.addLayout(bar)
 
         self.prof = QWebEngineProfile("AuraStudioProfile", self)
         self.prof.setPersistentStoragePath(os.path.expanduser("~/.aurastudio/webprofile"))
+        self.prof.setHttpCacheType(QWebEngineProfile.HttpCacheType.MemoryHttpCache)
+        self.prof.setHttpCacheMaximumSize(32 * 1024 * 1024)
         self.web = QWebEngineView()
         self.page = QWebEnginePage(self.prof, self.web)
         self.web.setPage(self.page)
@@ -55,7 +56,6 @@ class CustomChatPane(QWidget):
 
     def _on_title_copy(self, t):
         if t and t.startswith("AURA_COPY_B64:"):
-            import base64
             try: QApplication.clipboard().setText(base64.b64decode(t[14:]).decode("utf-8"))
             except Exception: pass
 
@@ -87,46 +87,18 @@ class CustomChatPane(QWidget):
 
     def resume_last_chat(self):
         last = self._load_url(prefer_last=True)
-        if last:
-            self.web.setUrl(QUrl(last))
+        if last: self.web.setUrl(QUrl(last))
 
     def copy_selected_to_clipboard(self):
         sel = self.web.selectedText()
-        if sel:
-            QApplication.clipboard().setText(sel)
+        if sel: QApplication.clipboard().setText(sel)
 
     def paste_text_into_chat(self, txt):
         if not txt: return
-        QApplication.clipboard().setText(txt)
         self.web.setFocus()
-        js = "(() => { for (const s of ['rich-textarea [contenteditable=\"true\"]', 'div[contenteditable=\"true\"][role=\"textbox\"]', 'textarea', '[contenteditable=\"true\"]']) { const el = [...document.querySelectorAll(s)].reverse().find(e => e.offsetParent !== null); if (el) { el.click(); el.focus(); return true; } } return false; })()"
-        self.web.page().runJavaScript(js, lambda _: QTimer.singleShot(60, lambda: self.web.triggerPageAction(QWebEnginePage.Paste)))
-
-    def get_last_turn_commands(self, cb):
-        sel = self.web.selectedText().strip()
-        if sel: cb(sel); return
-        def _on_txt(txt):
-            from PySide6.QtWidgets import QDialog, QVBoxLayout, QCheckBox, QPushButton, QLabel
-            t = (txt or "").replace("\xa0", " ")
-            blks = []
-            for seg in t.split("Użyj kodu z rozwagą")[:-1][-5:]:
-                ls = [l for l in seg.splitlines() if l.strip() not in ("bash", "sh", "python", "Skopiuj kod do schowka")]
-                cur = []
-                for l in reversed(ls):
-                    if l.startswith(("python3 ", "cd ", "mkdir ", "cat ", "source ", "git ", "make", "./")) or cur:
-                        cur.append(l)
-                        if l.startswith(("python3 ", "cd ", "mkdir ", "cat ", "source ", "git ", "make", "./")): break
-                if cur: blks.append("\n".join(reversed(cur)))
-            if not blks: cb((QApplication.clipboard().text() or "").strip()); return
-            dlg = QDialog(self); dlg.setWindowTitle("Wybierz bloki do wykonania"); dlg.resize(560, 280)
-            lay = QVBoxLayout(dlg); lay.addWidget(QLabel("Zaznacz czesci z odpowiedzi AI do uruchomienia:"))
-            chks = []
-            for i, b in enumerate(blks, 1):
-                c = QCheckBox(f"[{i}] {b.splitlines()[0][:65]} ({len(b.splitlines())} lin.)")
-                c.setChecked(i == len(blks) or len(b) > 45); c.setToolTip(b); lay.addWidget(c); chks.append((c, b))
-            btn = QPushButton("Wykonaj zaznaczone"); btn.clicked.connect(dlg.accept); lay.addWidget(btn)
-            if dlg.exec(): cb("\n".join(b for c, b in chks if c.isChecked()))
-        self.web.page().toPlainText(_on_txt)
+        payload = json.dumps(txt)
+        js = f"(() => {{ const t = {payload}; for (const s of ['rich-textarea [contenteditable=\"true\"]', 'div[contenteditable=\"true\"][role=\"textbox\"]', 'textarea', '[contenteditable=\"true\"]']) {{ const el = [...document.querySelectorAll(s)].reverse().find(e => e.offsetParent !== null); if (el) {{ el.focus(); document.execCommand('insertText', false, t); return true; }} }} return false; }})()"
+        self.web.page().runJavaScript(js)
 
     def cleanup(self):
         self.web.setPage(None)
@@ -135,22 +107,17 @@ class CustomChatPane(QWidget):
     def _read_cfg(self):
         if os.path.exists(self.cfg_path):
             try:
-                with open(self.cfg_path, "r", encoding="utf-8") as fp:
-                    return json.load(fp)
-            except Exception:
-                return {}
+                with open(self.cfg_path, "r", encoding="utf-8") as fp: return json.load(fp)
+            except Exception: return {}
         return {}
 
     def _write_cfg(self, data):
         os.makedirs(os.path.dirname(self.cfg_path), exist_ok=True)
-        with open(self.cfg_path, "w", encoding="utf-8") as fp:
-            json.dump(data, fp, indent=2)
+        with open(self.cfg_path, "w", encoding="utf-8") as fp: json.dump(data, fp, indent=2)
 
     def _load_url(self, prefer_last=True):
         data = self._read_cfg()
-        if prefer_last and data.get("last_url"):
-            return data["last_url"]
-        return data.get("url", "https://gemini.google.com/app")
+        return data["last_url"] if (prefer_last and data.get("last_url")) else data.get("url", "https://google.com")
 
     def _save_home_url(self):
         data = self._read_cfg()

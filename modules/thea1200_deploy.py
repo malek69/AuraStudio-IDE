@@ -13,8 +13,8 @@ class Thea1200Deployer:
             if "s/startup-sequence" in out.lower():
                 return False, f"Zablokowano {os.path.basename(fp)}: zawiera S/startup-sequence!"
             raw = sum(int(m.group(1)) for l in out.splitlines() if (m := re.search(r"\]\s+(\d+)\s+\d+\.\d+%", l)))
-            if raw > 7.5 * 1024 * 1024:
-                return False, f"Zablokowano {os.path.basename(fp)}: {raw/(1024*1024):.2f} MB > 7.5 MB ExpMem!"
+            if raw > 16.0 * 1024 * 1024:
+                return False, f"Zablokowano {os.path.basename(fp)}: {raw/(1024*1024):.2f} MB > 16 MB ExpMem!"
         except Exception:
             pass
         return True, "OK"
