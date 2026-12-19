@@ -1,7 +1,7 @@
 import struct, tempfile
 import os, json, shlex, shutil, subprocess
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, QComboBox, QButtonGroup, QPushButton, QTextEdit, QCheckBox, QLineEdit, QInputDialog, QMessageBox)
+from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, QComboBox, QButtonGroup, QPushButton, QTextEdit, QCheckBox, QLineEdit, QInputDialog, QMessageBox, QFileDialog)
 
 PROFILES = {
     "THEA1200 v1.0.5 (Amiberry Lite 5.8.10)": ("amiberry", "68040", True, "8192", "--autoload {art} -s cpu_model=68040 -s cpu_speed=max -s cachesize=8192 -s immediate_blits=true -G"),
@@ -45,9 +45,10 @@ class EmuMatrixPane(QWidget):
         r2.addWidget(QLabel("Fast:")); r2.addWidget(self.ram_box); r2.addWidget(self.chk_jit); r2.addWidget(self.chk_fs); r2.addWidget(self.chk_aud); lay.addLayout(r2)
         r3 = QHBoxLayout(); r3.addWidget(QLabel("Opcje / Binarka:"))
         self.extra_inp = QLineEdit(); self.extra_inp.setPlaceholderText("Dodatkowe flagi lub sciezka np. /opt/amulet/amulet {art}")
+        b0 = QPushButton("Konwertuj .lha -> THEA1200"); b0.clicked.connect(self.convert_lha_dialog)
         b1 = QPushButton("Audyt THEA1200"); b1.clicked.connect(self.run_arch_audit)
         b2 = QPushButton("Uruchom Test"); b2.clicked.connect(self.launch_selected_test)
-        r3.addWidget(self.extra_inp, 1); r3.addWidget(b1); r3.addWidget(b2); lay.addLayout(r3)
+        r3.addWidget(self.extra_inp, 1); r3.addWidget(b0); r3.addWidget(b1); r3.addWidget(b2); lay.addLayout(r3)
         self.info_box = QTextEdit(); self.info_box.setReadOnly(True)
         self.info_box.setStyleSheet("background:#060b19;color:#cbd5e1;border:1px solid #1e293b;font-family:Monospace;font-size:12px;padding:8px;border-radius:6px;")
         lay.addWidget(self.info_box, 1); self._on_prof(self.prof_box.currentText())
@@ -198,3 +199,19 @@ class EmuMatrixPane(QWidget):
             fs_fl = "--fullscreen=1" if self.chk_fs.isChecked() else ""
             ext_cmd = f"unzip -q {q} -d /tmp/aura_test_emu" if art.lower().endswith(".zip") else f"mkdir -p /tmp/aura_test_emu/S && (cd /tmp/aura_test_emu && lha x -q {q}) && printf \"cd AstralFrontier_OpenSpace_AGA\\nAstralFrontier\\n\" > /tmp/aura_test_emu/S/startup-sequence"
             self.run_cmd(f"rm -rf /tmp/aura_test_emu && {ext_cmd} && {c} --amiga_model=A1200 --cpu={cpu} --jit_compiler={jit} --chip_memory=2048 --fast_memory={fmem} {z3} {fs_fl} --floppy_drive_0_sounds=0 --hard_drive_0=/tmp/aura_test_emu")
+
+    def convert_lha_dialog(self):
+        start_d = os.path.expanduser("~/Downloads") if os.path.isdir(os.path.expanduser("~/Downloads")) else (self.get_pdir() or os.path.expanduser("~"))
+        fp, _ = QFileDialog.getOpenFileName(self, "Wybierz paczke .lha / .zip do konwersji na THEA1200", start_d, "Archiwa Amiga (*.lha *.zip)")
+        if not fp: return
+        try:
+            from tools.thea1200_lha_converter import convert_to_thea1200
+            out_lha, sha1, notes = convert_to_thea1200(fp)
+            usb_d = f"/run/media/{os.environ.get('USER', 'user')}/USB DISK/Demos"
+            usb_msg = ""
+            if os.path.isdir(usb_d):
+                shutil.copy2(out_lha, usb_d)
+                usb_msg = f"\nSkopiowano tez na USB: {usb_d}/{os.path.basename(out_lha)}"
+            self.info_box.setPlainText(f"[KONWERSJA THEA1200 OK]\nPlik: {out_lha}{usb_msg}\nSHA-1: {sha1}\nSzczegoly: {', '.join(notes)}")
+        except Exception as ex:
+            self.info_box.setPlainText(f"[BLAD KONWERSJI] {ex}")
