@@ -46,7 +46,7 @@ class Thea1200Deployer:
             fp = os.path.join(source_dir, f)
             if f.lower().endswith('.lha'):
                 ok, msg = self._validate_lha(fp)
-                if not ok: return False, msg
+                if not ok: continue
                 lhas.append(fp)
             elif f.lower().endswith(('.zip', '.adf')):
                 target = os.path.join(sticks[0], "THEA1200", project_name)
