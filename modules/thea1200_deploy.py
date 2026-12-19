@@ -25,10 +25,10 @@ class Thea1200Deployer:
         try:
             out = subprocess.check_output(["lha", "l", fp], text=True, errors="ignore")
             if "s/startup-sequence" in out.lower():
-                return False, f"Zablokowano {os.path.basename(fp)}: zawiera S/startup-sequence!"
+                return False, f"Pominieto {os.path.basename(fp)}: zawiera S/startup-sequence"
             raw = sum(int(m.group(1)) for l in out.splitlines() if (m := re.search(r"\]\s+(\d+)\s+\d+\.\d+%", l)))
             if raw > 16.0 * 1024 * 1024:
-                return False, f"Zablokowano {os.path.basename(fp)}: {raw/(1024*1024):.2f} MB > 16 MB ExpMem!"
+                return False, f"Zablokowano {os.path.basename(fp)}: {raw/(1024*1024):.2f} MB > 16 MB ExpMem"
         except Exception:
             pass
         return True, "OK"
@@ -41,15 +41,18 @@ class Thea1200Deployer:
     def deploy_project(self, source_dir, project_name):
         sticks = self.find_usb_sticks()
         if not sticks: return False, "Nie wykryto pendrive USB (wloz pendrive FAT32/exFAT i zamontuj go)"
+        scan_dirs = [d for d in (source_dir, os.path.join(source_dir, "releases")) if os.path.isdir(d)]
         lhas = []
-        for f in os.listdir(source_dir):
-            fp = os.path.join(source_dir, f)
-            if f.lower().endswith('.lha'):
-                ok, msg = self._validate_lha(fp)
-                if not ok: continue
-                lhas.append(fp)
-            elif f.lower().endswith(('.zip', '.adf')):
-                target = os.path.join(sticks[0], "THEA1200", project_name)
-                os.makedirs(target, exist_ok=True)
-                shutil.copy2(fp, os.path.join(target, f))
-        return build_usb(sticks[0], lhas)
+        for sdir in scan_dirs:
+            for f in sorted(os.listdir(sdir)):
+                fp = os.path.join(sdir, f)
+                if not os.path.isfile(fp): continue
+                if f.lower().endswith('.lha'):
+                    ok, _ = self._validate_lha(fp)
+                    if ok: lhas.append(fp)
+                elif f.lower().endswith(('.zip', '.adf')) and sdir == source_dir:
+                    target = os.path.join(sticks[0], "THEA1200", project_name)
+                    os.makedirs(target, exist_ok=True)
+                    shutil.copy2(fp, os.path.join(target, f))
+        ok, msg = build_usb(sticks[0], lhas)
+        return ok, f"[{sticks[0]}]\n{msg}"
