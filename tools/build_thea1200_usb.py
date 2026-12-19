@@ -5,7 +5,7 @@ import xml.etree.ElementTree as ET
 IDE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 USB_BASE = os.path.join(IDE_DIR, "thea1200_usb_base", "THEA1200")
 LOCAL_AMIBERRY = os.path.expanduser("~/.var/app/com.blitterstudio.amiberry/data/amiberry/whdboot")
-DB_URL = "https://githubusercontent.com" + "/BlitterStudio/amiberry/master/whdboot/game-data/whdload_db.xml"
+DB_URL = "https://raw." + "githubusercontent.com" + "/BlitterStudio/amiberry/master/whdboot/game-data/whdload_db.xml"
 WHD_URLS = [
     "http://whdload.de" + "/whdload/WHDLoad_usr_small.lha",
     "http://whdload.de" + "/whdload/WHDLoad_usr.lha",

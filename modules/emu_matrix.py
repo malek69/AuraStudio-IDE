@@ -207,11 +207,13 @@ class EmuMatrixPane(QWidget):
         try:
             from tools.thea1200_lha_converter import convert_to_thea1200
             out_lha, sha1, notes = convert_to_thea1200(fp)
-            usb_d = f"/run/media/{os.environ.get('USER', 'user')}/USB DISK/Demos"
+            from modules.thea1200_deploy import Thea1200Deployer
+            from tools.build_thea1200_usb import build_usb
+            sticks = Thea1200Deployer().find_usb_sticks()
             usb_msg = ""
-            if os.path.isdir(usb_d):
-                shutil.copy2(out_lha, usb_d)
-                usb_msg = f"\nSkopiowano tez na USB: {usb_d}/{os.path.basename(out_lha)}"
+            if sticks:
+                ok_u, u_res = build_usb(sticks[0], [out_lha])
+                usb_msg = f"\n[USB {sticks[0]}] {u_res}"
             self.info_box.setPlainText(f"[KONWERSJA THEA1200 OK]\nPlik: {out_lha}{usb_msg}\nSHA-1: {sha1}\nSzczegoly: {', '.join(notes)}")
         except Exception as ex:
             self.info_box.setPlainText(f"[BLAD KONWERSJI] {ex}")
