@@ -62,7 +62,7 @@ def convert_to_thea1200(src_path, out_dir=None):
         else:
             slv_name = slaves[0]
             notes.append(patch_slave_expmem(os.path.join(sub, slv_name)))
-        open(os.path.join(pkg, f"{stem}.info"), "wb").write(make_icon(2, "", ()))
+        open(os.path.join(pkg, f"{stem}.info"), "wb").write(make_icon(4, "WHDLoad", (f"SLAVE={slv_name}", "NoMMU")))
         open(os.path.join(sub, f"{slv_name[:-6]}.info"), "wb").write(make_icon(4, "WHDLoad", (f"SLAVE={slv_name}", "NoMMU")))
         out_lha = os.path.join(out_dir, f"{stem}_THEA1200.lha")
         if os.path.exists(out_lha): os.remove(out_lha)
