@@ -1,4 +1,6 @@
-import os, re, shutil, subprocess
+import os, re, shutil, subprocess, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+from build_thea1200_usb import build_usb
 
 class Thea1200Deployer:
     def find_usb_sticks(self):
@@ -19,18 +21,23 @@ class Thea1200Deployer:
             pass
         return True, "OK"
 
+    def prepare_usb_stick(self, usb_path=None):
+        sticks = [usb_path] if usb_path else self.find_usb_sticks()
+        if not sticks: return False, "Nie wykryto pendrive USB pod THEA1200"
+        return build_usb(sticks[0])
+
     def deploy_project(self, source_dir, project_name):
         sticks = self.find_usb_sticks()
         if not sticks: return False, "Nie wykryto pendrive USB pod THEA1200"
-        target = os.path.join(sticks[0], "THEA1200", project_name)
-        os.makedirs(target, exist_ok=True)
-        count = 0
+        lhas = []
         for f in os.listdir(source_dir):
-            if f.lower().endswith(('.zip', '.lha', '.adf')):
-                fp = os.path.join(source_dir, f)
-                if f.lower().endswith('.lha'):
-                    ok, msg = self._validate_lha(fp)
-                    if not ok: return False, msg
-                shutil.copy2(fp, os.path.join(target, f)); count += 1
-        os.sync()
-        return (count > 0), (f"Wgrano {count} paczek na {sticks[0]} (sync OK)" if count else "Brak paczek .lha/.zip w katalogu projektu")
+            fp = os.path.join(source_dir, f)
+            if f.lower().endswith('.lha'):
+                ok, msg = self._validate_lha(fp)
+                if not ok: return False, msg
+                lhas.append(fp)
+            elif f.lower().endswith(('.zip', '.adf')):
+                target = os.path.join(sticks[0], "THEA1200", project_name)
+                os.makedirs(target, exist_ok=True)
+                shutil.copy2(fp, os.path.join(target, f))
+        return build_usb(sticks[0], lhas)
