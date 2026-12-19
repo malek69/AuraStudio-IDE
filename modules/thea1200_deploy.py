@@ -1,13 +1,25 @@
-import os, re, shutil, subprocess, sys
+import json, os, re, shutil, subprocess, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 from build_thea1200_usb import build_usb
 
 class Thea1200Deployer:
     def find_usb_sticks(self):
-        user = os.environ.get("USER", "user")
-        base = f"/run/media/{user}"
-        if not os.path.exists(base): return []
-        return [os.path.join(base, d) for d in os.listdir(base) if os.path.isdir(os.path.join(base, d))]
+        sticks = []
+        try:
+            out = subprocess.check_output(["lsblk", "-J", "-o", "NAME,TRAN,LABEL,MOUNTPOINT"], text=True)
+            data = json.loads(out)
+            def walk(devs, is_usb=False):
+                for d in devs:
+                    u = is_usb or (d.get("tran") == "usb")
+                    mp = d.get("mountpoint")
+                    lbl = (d.get("label") or "").lower()
+                    if u and mp and os.path.isdir(mp) and lbl != "gry":
+                        sticks.append(mp)
+                    walk(d.get("children") or [], u)
+            walk(data.get("blockdevices") or [])
+        except Exception:
+            pass
+        return sticks
 
     def _validate_lha(self, fp):
         try:
@@ -23,12 +35,12 @@ class Thea1200Deployer:
 
     def prepare_usb_stick(self, usb_path=None):
         sticks = [usb_path] if usb_path else self.find_usb_sticks()
-        if not sticks: return False, "Nie wykryto pendrive USB pod THEA1200"
+        if not sticks: return False, "Nie wykryto pendrive USB (wloz pendrive FAT32/exFAT i zamontuj go)"
         return build_usb(sticks[0])
 
     def deploy_project(self, source_dir, project_name):
         sticks = self.find_usb_sticks()
-        if not sticks: return False, "Nie wykryto pendrive USB pod THEA1200"
+        if not sticks: return False, "Nie wykryto pendrive USB (wloz pendrive FAT32/exFAT i zamontuj go)"
         lhas = []
         for f in os.listdir(source_dir):
             fp = os.path.join(source_dir, f)
