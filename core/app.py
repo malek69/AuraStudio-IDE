@@ -1,7 +1,7 @@
 import sys, os, signal, subprocess
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QSplitter, QWidget, QVBoxLayout,
-    QHBoxLayout, QPushButton, QComboBox, QTabWidget, QTextEdit,
+    QHBoxLayout, QPushButton, QComboBox, QTabWidget, QScrollArea, QTextEdit,
     QLabel, QMessageBox, QListWidget, QInputDialog, QDockWidget
 )
 from PySide6.QtCore import Qt
@@ -87,7 +87,8 @@ class AuraStudioIDE(QMainWindow):
         tt = QWidget(); tl = QVBoxLayout(tt)
         self.console = InteractiveConsolePane(lambda: self.current_pdir or self.ide_dir, self.chat_pane.paste_text_into_chat, self)
         self.emu_matrix = EmuMatrixPane(lambda: self.current_pdir or self.ide_dir, self.console.send_command, self); self.emu_matrix.prof_box.currentTextChanged.connect(self._sync_emu_banner); self.top_emu_box.currentTextChanged.connect(self.emu_matrix.prof_box.setCurrentText); self.emu_matrix.prof_box.currentTextChanged.connect(self.top_emu_box.setCurrentText)
-        tl.addWidget(self.emu_matrix); tl.addWidget(self.console, 1); self.tabs.addTab(tt, "Testy Emu")
+        _emu_sc = QScrollArea(); _emu_sc.setWidgetResizable(True); _emu_sc.setFrameShape(QScrollArea.Shape.NoFrame); _emu_sc.setWidget(self.emu_matrix); _emu_sc.setMinimumHeight(40)
+        tl.setContentsMargins(2, 2, 2, 2); tl.addWidget(_emu_sc, 1); self.tabs.addTab(tt, "Testy Emu")
         self.demo_ui = DemoDirectorWidget()
         self.tabs.addTab(self.demo_ui, "Sceny")
 
@@ -105,7 +106,8 @@ class AuraStudioIDE(QMainWindow):
         self.tabs.addTab(self.settings_pane, "Config")
         self.tabs.setCurrentIndex(int(self.cfg.data.get("last_tab", 0)))
         self.tabs.currentChanged.connect(lambda i: (self.cfg.data.update({"last_tab": i}), self.cfg.save()))
-        def _dk(t, w, a): d = QDockWidget(t, self.dhost); d.setObjectName(t); d.setWidget(w); d.setFeatures(QDockWidget.DockWidgetMovable|QDockWidget.DockWidgetFloatable); self.dhost.addDockWidget(a, d); return d
+        self.ms_ribbon.setMinimumHeight(40); self.tabs.setMinimumHeight(40); self.console.setMinimumHeight(80)
+        def _dk(t, w, a): d = QDockWidget(t, self.dhost); d.setObjectName(t); w.setMinimumHeight(40); d.setWidget(w); d.setMinimumHeight(40); d.setFeatures(QDockWidget.DockWidgetMovable|QDockWidget.DockWidgetFloatable); self.dhost.addDockWidget(a, d); return d
         self.d1 = _dk(tr(self.cfg,"docks")[0], self.ms_ribbon, Qt.TopDockWidgetArea); self.d2 = _dk(tr(self.cfg,"docks")[1], self.tabs, Qt.TopDockWidgetArea); self.dhost.splitDockWidget(self.d1, self.d2, Qt.Horizontal); self.d3 = _dk(tr(self.cfg,"docks")[2], self.console, Qt.BottomDockWidgetArea); ray.addWidget(self.dhost, 1); self.dhost.resizeDocks([self.d1, self.d2], [290, 560], Qt.Horizontal); self.dhost.resizeDocks([self.d1, self.d3], [320, 420], Qt.Vertical)
 
         cb = QHBoxLayout()

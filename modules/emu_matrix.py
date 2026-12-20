@@ -4,11 +4,11 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, QComboBox, QButtonGroup, QPushButton, QTextEdit, QCheckBox, QLineEdit, QInputDialog, QMessageBox, QFileDialog)
 
 PROFILES = {
-    "THEA1200 v1.0.5 (Amiberry Lite 5.8.10)": ("amiberry", "68040", True, "8192", "--autoload {art} -s cpu_model=68040 -s cpu_speed=max -s cachesize=8192 -s immediate_blits=true -G"),
-    "A1200 Turbo 68030 JIT (FS-UAE .zip)": ("fsuae", "68030", True, "32768", "--amiga_model=A1200"),
-    "A1200 Baremetal 68020 (FS-UAE)": ("fsuae", "68020", False, "4096", "--amiga_model=A1200"),
-    "A1200 Extreme 68060 JIT (FS-UAE)": ("fsuae", "68060", True, "32768", "--amiga_model=A1200"),
-    "Amulet Emu (A1200 / THEA1200)": ("amulet", "68040", True, "8192", "{art}"),
+    "THEA1200 Standard (Amiberry 68020 14MHz)": ("amiberry", "68020", False, "8192", "-s cpu_speed=real -s cpu_cycle_exact=true -s blitter_cycle_exact=true"),
+    "THEA1200 Turbo v1.0.5 (Amiberry 68040 JIT)": ("amiberry", "68040", True, "8192", "-s cpu_speed=max -s immediate_blits=true"),
+    "A1200 Blizzard 1230 68030 50MHz (Amiberry)": ("amiberry", "68030", False, "8192", "-s cpu_multiplier=4 -s immediate_blits=true"),
+    "A1200 Turbo 68030 JIT (FS-UAE .zip)": ("fsuae", "68030", True, "8192", "--amiga_model=A1200"),
+    "A1200 Baremetal 68020 (FS-UAE .zip)": ("fsuae", "68020", False, "4096", "--amiga_model=A1200 --accuracy=1"),
     "RetroArch PUAE (WHDLoad .lha)": ("retroarch", "68020", False, "8192", "-L puae_libretro.so {art}"),
 }
 ARCH_RULES = "THEA1200 v1.0.5 (Amiberry Lite 5.8.10, exFAT, bez wymogu Games/): Chip RAM 2MB | ExpMem <= 7.5MB ($00780000) | .slave bez HUNK_RELOC32 i movec | .lha bez S/startup-sequence | .zip z S/startup-sequence"
@@ -18,11 +18,22 @@ class EmuMatrixPane(QWidget):
         super().__init__(parent)
         self.get_pdir, self.run_cmd = get_pdir_fn, run_cmd_fn
         lay = QVBoxLayout(self); lay.setContentsMargins(6, 6, 6, 6); lay.setSpacing(6)
+        _pkg_row = QHBoxLayout()
+        _pkg_lbl = QLabel("Wybierz paczke (releases/):")
+        _pkg_lbl.setStyleSheet("color:#9aa4b2;font-weight:bold;")
+        self.pkg_box = QComboBox()
+        self.pkg_box.setMinimumWidth(340)
+        self.pkg_box.currentIndexChanged.connect(lambda _: self.run_arch_audit() if hasattr(self, "chk_aud") and self.chk_aud.isChecked() else None)
+        _pkg_ref = QPushButton("↻")
+        _pkg_ref.setFixedWidth(30)
+        _pkg_ref.clicked.connect(lambda: (self.refresh_pkg_list(), self.run_arch_audit()))
+        _pkg_row.addWidget(_pkg_lbl); _pkg_row.addWidget(self.pkg_box, 1); _pkg_row.addWidget(_pkg_ref)
         cards = QHBoxLayout(); cards.setSpacing(6); self.badges = {}
         for k, t in [("art", "PACZKA"), ("mem", "EXPMEM <=7.5M"), ("slave", ".SLAVE HUNK"), ("whd", "WHDBOOT")]:
             l = QLabel(f"{t}\n—"); l.setAlignment(Qt.AlignCenter)
             l.setStyleSheet("background:#0f172a;color:#94a3b8;border:1px solid #1e293b;border-radius:6px;padding:5px;font-weight:bold;font-size:11px;")
             self.badges[k] = l; cards.addWidget(l, 1)
+        lay.addLayout(_pkg_row)
         lay.addLayout(cards)
         r1 = QHBoxLayout(); r1.addWidget(QLabel("Szablon:"))
         self.prof_box = QComboBox(); self.prof_box.addItems(list(self.get_all_profiles().keys()))
@@ -141,8 +152,50 @@ class EmuMatrixPane(QWidget):
             else: break
         return reloc, mvc
 
+
+    def _list_artifacts(self, pdir):
+        if not pdir: return []
+        rdir = os.path.join(pdir, "releases")
+        if not os.path.isdir(rdir): return []
+        files = [os.path.join(rdir, f) for f in os.listdir(rdir) if f.lower().endswith((".lha", ".zip"))]
+        files.sort(key=lambda x: os.path.getmtime(x), reverse=True)
+        return files
+
+    def refresh_pkg_list(self, prefer_lha=None):
+        if not hasattr(self, "pkg_box"): return
+        pdir = self.get_pdir()
+        files = self._list_artifacts(pdir)
+        cur = self.pkg_box.currentData()
+        self.pkg_box.blockSignals(True)
+        self.pkg_box.clear()
+        for f in files:
+            sz = os.path.getsize(f) / 1048576
+            self.pkg_box.addItem(f"{os.path.basename(f)} ({sz:.2f} MB)", f)
+        idx = -1
+        if prefer_lha is not None:
+            ext = ".lha" if prefer_lha else ".zip"
+            for i, f in enumerate(files):
+                if f.lower().endswith(ext):
+                    idx = i; break
+        if idx == -1 and cur:
+            for i, f in enumerate(files):
+                if f == cur:
+                    idx = i; break
+        if idx >= 0: self.pkg_box.setCurrentIndex(idx)
+        self.pkg_box.blockSignals(False)
+
+    def _get_selected_artifact(self, pdir, prefer_lha=True):
+        if hasattr(self, "pkg_box"):
+            if self.pkg_box.count() == 0:
+                self.refresh_pkg_list(prefer_lha)
+            d = self.pkg_box.currentData()
+            if d and os.path.exists(d):
+                return d
+        return self._find_artifact(pdir, prefer_lha)
+
     def run_arch_audit(self):
-        pdir = self.get_pdir(); art = self._find_artifact(pdir, True) or self._find_artifact(pdir, False)
+        pdir = self.get_pdir(); self.refresh_pkg_list() if hasattr(self, 'pkg_box') and self.pkg_box.count() == 0 else None
+        art = self._get_selected_artifact(pdir, True) or self._get_selected_artifact(pdir, False)
         if not art:
             for k, t in [("art", "PACZKA"), ("mem", "EXPMEM <=7.5M"), ("slave", ".SLAVE HUNK"), ("whd", "WHDBOOT")]: self._set_badge(k, t, "BRAK", "idle")
             self.info_box.setPlainText(f"Brak paczki .lha/.zip w {pdir}\n\n{ARCH_RULES}"); return
@@ -182,7 +235,7 @@ class EmuMatrixPane(QWidget):
         if self.chk_aud.isChecked(): self.run_arch_audit()
         pdir = self.get_pdir(); emu = getattr(self, "_cur_emu", "amiberry"); cpu = getattr(self, "_cur_cpu", "68040")
         jit = "1" if self.chk_jit.isChecked() else "0"; fast = self.ram_box.currentText(); extra = self.extra_inp.text().strip()
-        art = self._find_artifact(pdir, emu in ("amiberry", "retroarch"))
+        art = self._get_selected_artifact(pdir, emu in ("amiberry", "retroarch"))
         if not art: self.info_box.setPlainText("Brak pliku .lha/.zip do uruchomienia."); return
         q = shlex.quote(art)
         if emu == "custom": self.run_cmd(extra.replace("{art}", q) if "{art}" in extra else f"{extra} {q}")
@@ -192,7 +245,11 @@ class EmuMatrixPane(QWidget):
             fs = f"--filesystem={home}" + (f" --filesystem={usb}" if os.path.isdir(usb) else "")
             c = self._cfg("cmd_amiberry", "amiberry" if shutil.which("amiberry") else f"flatpak run {fs} com.blitterstudio.amiberry")
             gs = "-G" if self.chk_fs.isChecked() else ""
-            self.run_cmd(f"{c} --autoload {q} -s chipset=aga -s chipmem_size=4 -s z3mem_size=16 -s cpu_model={cpu} -s fpu_model=68881 -s cpu_speed=max -s cachesize=8192 -s immediate_blits=true {gs} --log 2>&1 | grep --line-buffered -E 'RES ->|PAL mode|AUD0|WHD|Abort|Exception|Kickstart|Boot|PC='".strip())
+            fmb = max(0, int(fast) // 1024) if str(fast).isdigit() else 8
+            jit_s = "-s cachesize=8192 -s compfpu=true" if self.chk_jit.isChecked() else "-s cachesize=0"
+            fpu_s = "-s fpu_model=68040" if cpu in ("68040", "68060") else "-s fpu_model=none"
+            clean_ex = extra.replace("--autoload {art}", "").replace("{art}", "").strip()
+            self.run_cmd(f"{c} --autoload {q} -s chipset=aga -s chipmem_size=4 -s z3mem_size=16 -s cpu_model={cpu} {fpu_s} {jit_s} {clean_ex} {gs} --log 2>&1 | grep --line-buffered -E 'RES ->|PAL mode|AUD0|WHD|Abort|Exception|Kickstart|Boot|PC='".strip())
         elif emu == "retroarch": self.run_cmd(f"{self._cfg('cmd_retroarch', 'retroarch')} -L puae_libretro.so {q}")
         else:
             c = shlex.quote(self._find_amulet_bin()) if emu == "amulet" else self._cfg("cmd_fsuae", "fs-uae")
