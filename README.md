@@ -29,11 +29,8 @@ Uniwersalne, modułowe środowisko twórcze (Low-Code / Visual Blocks) pod **Cac
 - [ ] Rozbudowa `DemoDirectorWidget` o podglad osi czasu i eksport skryptow scen
 <!-- AURA_STATUS_END -->
 
-## Konwerter / Updater LHA & Wytyczne THEA1200 v1.0.5 + Emulatory
+## Wytyczne THEA1200 v1.0.5 & Emulatory
 
-* **Narzędzie GUI & CLI (`tools/thea1200_lha_updater.py` & `tools/thea1200_lha_converter.py`):** automatyczna konwersja i naprawa archiwów `.lha` / `.zip` pod **THEA1200 (Firmware v1.0.5)** i **Amiberry WHDBoot** (limit `ExpMem <= 7.5 MB`, usunięcie `S/startup-sequence`, kompilacja `.slave` bez relokacji `-no-opt`, usunięcie `movec vbr`, podwójne ikony `WBPROJECT` oraz aktualizacja sum **SHA-1** w `whdload_db.xml`).
-* **Paczki binarne (`releases/`):** `THEA1200_LHA_Fixer_Multiplatform.zip` oraz `THEA1200_LHA_Fixer.exe` + natywne narzędzie AmigaOS `amiga_tool/THEA1200Fixer`.
-* **Dokumentacja techniczna platform docelowych:**
   * [Wytyczne THEA1200 (Firmware v1.0.5 / Amiberry Lite 5.8.10)](docs/THEA1200_WYTYCZNE.md)
   * [Wytyczne WHDLoad (.SLAVE/.LHA) oraz wszystkich emulatorów (Amiberry, FS-UAE, WinUAE, RetroArch PUAE)](docs/WHDLOAD_I_EMULATORY_WYTYCZNE.md)
 
