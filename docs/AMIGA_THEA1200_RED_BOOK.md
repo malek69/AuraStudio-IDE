@@ -146,37 +146,20 @@ JIT=TRUE
 
 ## 5. Standard WHDLoad vs Ograniczenia THEA1200 i cięcie dużych produkcji
 
-### Co jest oficjalnym standardem WHDLoad, a co wynika ze specyfiki THEA1200
-* **Oficjalny standard WHDLoad (`whdload.de` / `whdload.i` v1.38):**
-  * Struktura nagłówka `WHDLoadSlave`, 1 hunk bez relokacji w `.slave`, `resload_LoadFile` (`8(a2)`), `resload_Relocate` (`108(a2)`), `resload_FlushCache` (`116(a2)`), `resload_Abort` (`4(a0)`) oraz zakaz używania `movec` na rejestrach `VBR`/`CACR`/`MMU`.
-* **Ograniczenia samego THEA1200 (Firmware v1.0.5 / Amiberry Lite):**
-  * Sufit **`ws_ExpMem <= $00780000` (`7.5 MB`)** — alokacja pełnych `8 MB` (`$00800000`) kończy się błędem pamięci WHDLoad na konsoli.
-  * Dopasowanie profilu sprzętowego (`CPU=68040`, `JIT=TRUE`, `CHIPSET=AGA`) po sumie **`sha1`** archiwum `.lha` w pliku `whdload_db.xml`.
-  * Pendrive USB: partycja MBR (FAT32/exFAT), limit **255 plików w jednym katalogu**, brak `S/startup-sequence` wewnątrz `.lha`.
+### Podział źródeł (co jest standardem WHDLoad, a co ograniczeniem THEA1200)
+* **Oficjalny standard WHDLoad (`whdload.i` v1.38 / WHDLoad 21.0):**
+  * Struktura nagłówka `WHDLoadSlave` (`54 B` dla `ws_Version = 17`, w tym pole `ws_config = 0` na końcu).
+  * Plik `.slave` złożony z dokładnie **1 hunku** i **0 relokacji** (`vasmm68k_mot -m68020 -Fhunkexe -kick1hunks -no-opt -nosym`).
+  * Wywołania `resload_LoadFile` (`8(a2)`), `(resload_Relocate,a2)`, `(resload_FlushCache,a2)`, `resload_Abort` (`4(a0)`) oraz zakaz używania instrukcji `movec` na rejestrach `VBR`, `CACR` i `MMU`.
+* **Specyfika THEA1200 (Retro Games Ltd., Firmware v1.0.5):**
+  * **Warstwa nadzorcza Manhattan + Amiberry Lite 5.8.10:** brak automatycznych presetów per-game znanego z pełnego Amiberry — profil sprzętowy (`CPU=68040`, `JIT=TRUE`, `CHIPSET=AGA`) wymusza się wpisem w `whdload_db.xml` dopasowanym po sumie **`sha1`** pliku `.lha`.
+  * **Kickstart 3.1 (rev 40.68):** Manhattan twardo wymusza wbudowany ROM przy każdym uruchomieniu (nadpisanie ROM w `.uae` jest cofane). Oficjalny pakiet *THEA1200 WHDLoad Package v1.0.0* dostarcza pliki `.RTB`, z których konsola sama generuje obrazy ROM przy pierwszym starcie WHDBoot.
+  * **Sufit `ws_ExpMem <= $00780000` (`7.5 MB`):** w fabrycznym profilu `.uae` skonfigurowane jest `8 MB` Fast RAM, z czego ok. `0.5 MB` rezerwuje sam WHDLoad.
+  * **Tryb `640×480` Non-Interlaced AGA (bez `intuition.library`):** `BPLCON0 = $8210`, `DIWSTOP = $1cc1`, `BPL1MOD = $0050`, `BPL2MOD = $0050` (`240 × 160 B = 38 400 B` na bitplan).
+  * **Amiga Game Selector (AGS):** plik `AGS/Amiga Game Selector.cfg` jest powiązany ze stanem `.uss` — nie zmieniać `chipmem_size`, `fastmem_size`, `z3mem_size`, `mbresmem_size`, `cpu_model` ani `gfx_linemode=double2`. Bezpieczne przyspieszenie: `cpu_throttle=0.0`, `amiberry.cpu_idle=0`, `amiberry.save_state_on_exit=false`. Folder `AGS/SHARED/` montuje się jako `DH9:SHARED`.
+  * **Nośniki i sieć:** pendrive USB z tablicą **MBR** (FAT32/exFAT), maks. **255 plików** w katalogu; działają obrazy `.iso`/`.cue` w `CD0:` oraz `.adf` przez *System Manager*, a sieć działa przez USB-Serial (`serial.device` + *Roadshow*/*Miami*) lub modem Wi-Fi ESP32/ESP8266.
 
 ### Jak dzielić („ciąć”) produkcje przekraczające 7.5 MB ExpMem + 2 MB Chip RAM
-Gdy cały projekt nie mieści się jednocześnie w `2 MB Chip RAM + 7.5 MB ExpMem`:
-1. **Podział na rdzeń silnika i pakiety zasobów:**
-   * Plik wykonywalny zawiera tylko kod silnika oraz stałe bufory robocze (podwójny bufor ekranu AGA w Chip RAM + bufor na jedną bieżącą scenę w ExpMem).
-   * Kolejne sceny, siatki 3D lub strumień wideo/audio trafiają do osobnych plików (`part1.bin`, `part2.bin`...) lub jednego kontenera (`stream.pak`).
-2. **Strumieniowe doczytywanie przez `resload_LoadFileOffset` (`52(a2)`):**
-   * `.slave` wystawia w pamięci współdzielonej (lub pod stałym wektorem) prosty callback wywołujący `resload_LoadFileOffset` (`D0` = długość, `D1` = offset w pliku, `A0` = nazwa pliku, `A1` = adres bufora docelowego).
-   * Pozwala to wielokrotnie nadpisywać ten sam bufor w ExpMem lub Chip RAM kolejnymi partiami danych bez przekraczania limitu `7.5 MB`.
-3. **Zachowanie Preload na THEA1200:**
-   * Pliki przekraczające wolny RAM nie są buforowane w całości przez Preload WHDLoad — są doczytywane bezpośrednio z USB podczas wywołania `resload_LoadFileOffset`. Ponieważ przełączenie na USB zatrzymuje na chwilę przerwania, doczytywanie wykonuj **pomiędzy scenami** (przy wygaszonym ekranie/audio), nigdy w środku pętli 50 FPS.
-
----
-
-## 6. Podział źródeł: Oficjalny WHDLoad vs Retro Games Ltd. (THEA1200)
-
-Poniższa tabela oddziela oficjalny standard projektu WHDLoad ([whdload.de](https://whdload.de)) od zmian i ograniczeń wprowadzonych przez Retro Games Ltd. w fabrycznym **THEA1200 (Firmware v1.0.5)**:
-
-| Obszar | Oficjalny WHDLoad (`whdload.i` v1.38 / `21.0`) | THEA1200 (Retro Games Ltd., Firmware v1.0.5) |
-| :--- | :--- | :--- |
-| **Silnik wykonawczy** | Oryginalny `WHDLoad` na AmigaOS / pełny Amiberry z automatyczną bazą presetów per-game. | Warstwa nadzorcza **Manhattan** + okrojony **Amiberry Lite 5.8.10** (brak automatycznych presetów per-game — konfiguracja wyłącznie przez `whdload_db.xml` po dopasowaniu sumy **`sha1`** pliku `.lha`). |
-| **Kickstart ROM** | Wymaga ręcznego dostarczenia obrazów ROM (`kick40068.A1200` itd.) w `DEVS:Kickstarts/`. | **Manhattan** twardo wymusza wbudowany **Kickstart 3.1 (rev 40.68)** przy każdym starcie (ręczne zmiany ROM w `.uae` są cofane). Oficjalny *THEA1200 WHDLoad Package v1.0.0* dostarcza pliki `.RTB`, a konsola sama generuje z nich obrazy ROM przy pierwszym uruchomieniu WHDBoot. |
-| **Pamięć `ws_ExpMem`** | Dowolny rozmiar dostępny w systemie (wielokrotność `$1000`). | W fabrycznym profilu `.uae` ustawione jest **8 MB Fast RAM**, z czego ok. `0.5 MB` rezerwuje sam WHDLoad — twardy bezpieczny limit dla `.slave` to **`<= $00780000` (`7.5 MB`)**. |
-| **Struktura `.slave` (`v17`)** | Wymaga dokładnie `54 B` (`$36`), w tym 2 bajtów `ws_config = 0` na końcu nagłówka (`+$32`). | Identycznie — brak 2 bajtów `ws_config` przy `ws_Version = 17` powoduje natychmiastowy błąd `Slave is illegal.`. |
-| **Tryb `640×480` AGA** | Bez `intuition.library` ekran PAL 15 kHz ma domyślnie `256` linii. | Dla uzyskania pełnych `480` linii bez przeplotu i bez wyjścia poza bufor (artefakty u dołu): `BPL1MOD = $0050`, `BPL2MOD = $0050`, `DIWSTOP = $1cc1` (`240 × 160 B = 38 400 B` na bitplan). |
-| **Amiga Game Selector (AGS)** | Nie dotyczy standardowego WHDLoad. | Plik `AGS/Amiga Game Selector.cfg` jest powiązany ze stanem `.uss` — **nie wolno** zmieniać `chipmem_size`, `fastmem_size`, `z3mem_size`, `mbresmem_size`, `cpu_model` ani `gfx_linemode=double2`. Bezpieczne przyspieszenie: `cpu_throttle=0.0`, `amiberry.cpu_idle=0`, `amiberry.save_state_on_exit=false`. Katalog `AGS/SHARED/` montuje się jako `DH9:SHARED`. |
-| **Nośniki i sieć** | Pełna obsługa dysków i urządzeń AmigaOS. | Pendrive USB: partycja **MBR** (FAT32/exFAT), limit **255 plików** w katalogu. Zewnętrzne napędy CD/FDD USB nie działają (wyjątek: *Greaseweazle* przy `14 MHz`), ale działają obrazy `.iso`/`.cue` w `CD0:` oraz `.adf` przez *System Manager*. Sieć działa przez adapter USB-Serial (`serial.device` + *Roadshow*/*Miami*) lub modem Wi-Fi ESP32/ESP8266. |
+1. **Oddzielenie rdzenia silnika od zasobów:** plik wykonywalny zawiera wyłącznie kod oraz stałe bufory robocze (podwójny bufor ekranu AGA w Chip RAM + bufor na jedną bieżącą scenę w ExpMem), a kolejne sceny lub klatki trafiają do osobnych plików (`part1.bin`, `part2.bin`) lub kontenera (`stream.pak`).
+2. **Strumieniowanie przez `(resload_LoadFileOffset,a2)`:** `.slave` udostępnia silnikowi funkcję wczytującą wycinek pliku (`D0` = długość, `D1` = offset, `A0` = nazwa pliku, `A1` = adres bufora), wielokrotnie nadpisując ten sam obszar RAM.
+3. **Timing doczytywania z USB:** pliki przekraczające wolny RAM nie są buforowane przez Preload WHDLoad — doczytywanie z USB wstrzymuje na chwilę przerwania, więc wykonuj je wyłącznie **pomiędzy scenami**, nigdy wewnątrz pętli 50 FPS.
