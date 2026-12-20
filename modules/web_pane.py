@@ -12,15 +12,13 @@ class CustomChatPane(QWidget):
         lay.setContentsMargins(2, 2, 2, 2)
         bar = QHBoxLayout()
         self.url_edit = QLineEdit(self._load_url(prefer_last=True))
-        btns = [("Idź", lambda: self.web.setUrl(QUrl(self.url_edit.text().strip()))),
-                ("Ostatni Czat", self.resume_last_chat),
-                ("Start", lambda: self.web.setUrl(QUrl(self._load_url(prefer_last=False)))),
-                ("Zapisz Start", self._save_home_url),
-                ("Odśwież", lambda: self.web.reload()),
-                ("Kopiuj z Czatu", self.copy_selected_to_clipboard)]
+        self.url_edit.returnPressed.connect(lambda: self.web.setUrl(QUrl(self.url_edit.text().strip())))
+        btns = [("↻", "Odśwież czat", lambda: self.web.reload()),
+                ("⌂", "Nowy czat (Start)", lambda: self.web.setUrl(QUrl(self._load_url(prefer_last=False)))),
+                ("↩", "Ostatni zapisany czat", self.resume_last_chat)]
         bar.addWidget(self.url_edit, 1)
-        for lbl, fn in btns:
-            b = QPushButton(lbl); b.clicked.connect(fn); bar.addWidget(b)
+        for lbl, tip, fn in btns:
+            b = QPushButton(lbl); b.setToolTip(tip); b.setFixedWidth(30); b.clicked.connect(fn); bar.addWidget(b)
         lay.addLayout(bar)
         self.prof = QWebEngineProfile("AuraStudioProfile", self)
         self.prof.setPersistentStoragePath(os.path.expanduser("~/.aurastudio/webprofile"))
