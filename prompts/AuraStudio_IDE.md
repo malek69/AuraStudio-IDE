@@ -9,4 +9,5 @@
   * `modules/emu_matrix.py` — zakładka `Testy Emu` z audytem architektury THEA1200 (`ExpMem <= 7.5 MB`, `.slave` HUNK, WHDBoot vs `.zip` FS-UAE) i presetami `Amiberry` / `FS-UAE`.
   * `modules/stream_tools.py` & `modules/twitch_overlay.py` — edytor promptów (`prompts/*.md`) i nakładka OBS (`~/.aurastudio/obs_overlay.html`).
   * `modules/settings_pane.py` — konfiguracja projektów, emulatorów, ścieżki USB i limitu ExpMem `7.5 MB`.
+- **Dokumentacja bazowa:** `prompts/AMIGA_THEA1200_GURU_BOOK.md`
 - **Zadanie bieżące:** 
