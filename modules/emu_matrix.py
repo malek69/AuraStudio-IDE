@@ -25,7 +25,7 @@ class EmuMatrixPane(QWidget):
         self.pkg_box.setMinimumWidth(340)
         self.pkg_box.currentIndexChanged.connect(lambda _: self.run_arch_audit() if hasattr(self, "chk_aud") and self.chk_aud.isChecked() else None)
         _pkg_ref = QPushButton("↻")
-        _pkg_ref.setFixedWidth(30)
+        _pkg_ref.setFixedWidth(36); _pkg_ref.setStyleSheet("padding:2px 4px;font-size:14px;font-weight:bold;")
         _pkg_ref.clicked.connect(lambda: (self.refresh_pkg_list(), self.run_arch_audit()))
         _pkg_row.addWidget(_pkg_lbl); _pkg_row.addWidget(self.pkg_box, 1); _pkg_row.addWidget(_pkg_ref)
         cards = QHBoxLayout(); cards.setSpacing(6); self.badges = {}

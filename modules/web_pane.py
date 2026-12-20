@@ -18,7 +18,7 @@ class CustomChatPane(QWidget):
                 ("↩", "Ostatni zapisany czat", self.resume_last_chat)]
         bar.addWidget(self.url_edit, 1)
         for lbl, tip, fn in btns:
-            b = QPushButton(lbl); b.setToolTip(tip); b.setFixedWidth(30); b.clicked.connect(fn); bar.addWidget(b)
+            b = QPushButton(lbl); b.setToolTip(tip); b.setFixedWidth(36); b.setStyleSheet("padding:2px 4px;font-size:14px;font-weight:bold;"); b.clicked.connect(fn); bar.addWidget(b)
         lay.addLayout(bar)
         self.prof = QWebEngineProfile("AuraStudioProfile", self)
         self.prof.setPersistentStoragePath(os.path.expanduser("~/.aurastudio/webprofile"))
