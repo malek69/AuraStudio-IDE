@@ -35,7 +35,7 @@ Uniwersalne, modułowe środowisko twórcze (Low-Code / Visual Blocks) pod **Cac
 * **Paczki binarne (`releases/`):** `THEA1200_LHA_Fixer_Multiplatform.zip` oraz `THEA1200_LHA_Fixer.exe` + natywne narzędzie AmigaOS `amiga_tool/THEA1200Fixer`.
 * **Dokumentacja techniczna platform docelowych:**
   * [Wytyczne THEA1200 (Firmware v1.0.5 / Amiberry Lite 5.8.10)](docs/THEA1200_WYTYCZNE.md)
-  * [Wytyczne WHDLoad (.SLAVE/.LHA) oraz wszystkich emulatorów (Amiberry, FS-UAE, WinUAE)](docs/WHDLOAD_I_EMULATORY_WYTYCZNE.md)
+  * [Wytyczne WHDLoad (.SLAVE/.LHA) oraz wszystkich emulatorów (Amiberry, FS-UAE, WinUAE, RetroArch PUAE)](docs/WHDLOAD_I_EMULATORY_WYTYCZNE.md)
 
 ## Zrzut ekranu
 

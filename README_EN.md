@@ -17,4 +17,4 @@ Modular Low-Code & Visual Game Creation IDE for **CachyOS KDE (Wayland)**, **Aur
 * **Binary Releases (`releases/`):** `THEA1200_LHA_Fixer_Multiplatform.zip`, `THEA1200_LHA_Fixer.exe`, and native AmigaOS tool `amiga_tool/THEA1200Fixer`.
 * **Target Platform Guidelines:**
   * [THEA1200 (Firmware v1.0.5 / Amiberry Lite 5.8.10) Guidelines](docs/THEA1200_WYTYCZNE.md)
-  * [WHDLoad (.SLAVE/.LHA) & All Emulators Guide (Amiberry, FS-UAE, WinUAE)](docs/WHDLOAD_I_EMULATORY_WYTYCZNE.md)
+  * [WHDLoad (.SLAVE/.LHA) & All Emulators Guide (Amiberry, FS-UAE, WinUAE, RetroArch PUAE)](docs/WHDLOAD_I_EMULATORY_WYTYCZNE.md)

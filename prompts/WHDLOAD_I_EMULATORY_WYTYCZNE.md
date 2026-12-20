@@ -43,3 +43,18 @@ Wspólne standardy budowania, pakowania i uruchamiania produkcji Amiga 1200 AGA 
 * **Ważne ograniczenia konfiguracji:**
   * Nigdy nie łączyć emulacji MMU (`68040` z MMU) z włączonym kompilatorem JIT (`jit_compiler=1`) — powoduje to niestabilność i wyłączenie JIT w FS-UAE/WinUAE.
   * W WinUAE należy włączyć *Cycle-exact (DMA/Memory)* dla dem `320×256` oraz *Immediate Blitter* / *JIT (Direct)* dla silników 3D `640×480`.
+---
+
+## 4. RetroArch (rdzeń `PUAE` / `puae_libretro`)
+* **Obrazy Kickstart ROM w katalogu `system/` RetroArch:**
+  Rdzeń `PUAE` wymaga umieszczenia plików ROM w katalogu `system/` RetroArch pod dokładnymi nazwami:
+  * `kick40068.A1200` (`512 KB`, Kickstart 3.1 rev 40.68 — obowiązkowy dla AGA i wbudowanego WHDLoad)
+  * `kick34005.A500` (`256 KB`, Kickstart 1.3) oraz `kick40063.A600` (`512 KB`, Kickstart 3.1 A600)
+* **Obsługiwane formaty w `PUAE`:**
+  * **Archiwa `.lha`:** rdzeń `PUAE` posiada wbudowany automatyczny kontener WHDLoad — uruchamia bezpośrednio nasze paczki `.lha` (bez katalogu `S/` i z poprawnym `.slave`).
+  * **Archiwa `*_FSUAE.zip` / `.hdf`:** montowane jako dysk twardy AmigaDOS z automatycznym startem z `S/startup-sequence`.
+* **Zalecane opcje rdzenia (`RetroArch Core Options` dla `PUAE`):**
+  * `puae_model = "A1200"` (`2 MB Chip RAM` + `8 MB Fast RAM`, `puae_fpu = "68882"`).
+  * **Dla silników 3D i dem `640×480` AGA (`VectorEngine3D`, `Bad Apple`, `Median`, `Intrinsic Gravity`):** `puae_cpu_compatibility = "normal"`, `puae_cpu_throttle = "1000.0"` (maksymalna prędkość CPU).
+  * **Dla klasycznych dem `320×256` AGA (`Fluke`, `Fluke 2`):** `puae_cpu_compatibility = "cycle-exact"`, `puae_cpu_throttle = "0.0"` (natywny zegar A1200 `14 MHz`, zapobiega rozjechaniu efektów Coppera i Blittera).
+  * **Obraz `640×480` Non-Interlaced:** ustawić `puae_gfx_autoresize = "enabled"` lub `puae_zoom_mode = "maximum"`, aby nie ucinało dolnych linii ekranu.
