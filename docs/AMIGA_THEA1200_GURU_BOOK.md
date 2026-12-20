@@ -163,3 +163,14 @@ JIT=TRUE
 1. **Oddzielenie rdzenia silnika od zasobów:** plik wykonywalny zawiera wyłącznie kod oraz stałe bufory robocze (podwójny bufor ekranu AGA w Chip RAM + bufor na jedną bieżącą scenę w ExpMem), a kolejne sceny lub klatki trafiają do osobnych plików (`part1.bin`, `part2.bin`) lub kontenera (`stream.pak`).
 2. **Strumieniowanie przez `(resload_LoadFileOffset,a2)`:** `.slave` udostępnia silnikowi funkcję wczytującą wycinek pliku (`D0` = długość, `D1` = offset, `A0` = nazwa pliku, `A1` = adres bufora), wielokrotnie nadpisując ten sam obszar RAM.
 3. **Timing doczytywania z USB:** pliki przekraczające wolny RAM nie są buforowane przez Preload WHDLoad — doczytywanie z USB wstrzymuje na chwilę przerwania, więc wykonuj je wyłącznie **pomiędzy scenami**, nigdy wewnątrz pętli 50 FPS.
+
+## Zweryfikowane wytyczne budowania paczek .lha (WHDLoad / THEA1200 v1.0.5)
+- **Kodowanie nagłówków NDK / `whdload.i`:** pliki nagłówkowe Amiga NDK i `whdload.i` używają kodowania **ISO-8859-1 (`latin-1`)** (znak `©` = `0xa9`). W skryptach Pythona zawsze otwieraj je z `encoding="latin-1"`.
+- **Wymagane makra NDK:** do kompilacji oficjalnego `whdload.i` w `vasm` wymagane są definicje struktur w `exec/types.i` (`STRUCTURE`, `STRUCT`, `RPTR`, `UWORD`, `ULONG`, `APTR`, `LABEL`) oraz makra wyliczeniowe w `utility/tagitem.i` (`TAG_USER`, `ENUM`, `EITEM`). Pozostałe pliki `INCLUDE` z `whdload.i` mogą być pustymi stubami.
+- **Kompilacja `.slave` (brak relokacji i zakaz `movec` / `resload_SetCACR` pod JIT):**
+  - Kompiluj `whdload_slave.s` flagami `vasmm68k_mot -m68020 -Fhunkexe -kick1hunks -no-opt -nosym`.
+  - **NIE wywołuj `resload_SetCACR` ani instrukcji `movec`** w `.slave` — w trybie `THEA1200 v1.0.5 (68040 + JIT)` zmiana `CACR` wywołuje wyjątek WHDLoad i powrót do AmigaDOS.
+- **Pamięć i format archiwum:**
+  - Ustaw `ws_Version = 17` oraz `ws_ExpMem = $00780000` (7.5 MB; na THEA1200 / Amiberry mapowane w przestrzeni 32-bitowej `$40000000` przy `z3mem_size=16`).
+  - Paczka **`.lha`** (dla WHDBoot / Amiberry / THEA1200) **NIE może zawierać `S/startup-sequence`** — musi mieć strukturę `NazwaGry/NazwaGry.slave`, `NazwaGry/NazwaGry.info`, `NazwaGry.info` oraz binaria.
+  - Paczka **`_FSUAE.zip`** (dla FS-UAE) **MUSI zawierać `S/startup-sequence`** uruchamiający bezpośrednio plik wykonywalny.

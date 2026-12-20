@@ -21,3 +21,14 @@
 * **Guru Book (HUNK, WHDLoad & THEA1200):** `prompts/AMIGA_THEA1200_GURU_BOOK.md`
 * **THEA1200 (Firmware v1.0.5):** `prompts/THEA1200_WYTYCZNE.md`
 * **WHDLoad (.slave/.lha) & Emulatory:** `prompts/WHDLOAD_I_EMULATORY_WYTYCZNE.md`
+
+## Zweryfikowane wytyczne budowania paczek .lha (WHDLoad / THEA1200 v1.0.5)
+- **Kodowanie nagłówków NDK / `whdload.i`:** pliki nagłówkowe Amiga NDK i `whdload.i` używają kodowania **ISO-8859-1 (`latin-1`)** (znak `©` = `0xa9`). W skryptach Pythona zawsze otwieraj je z `encoding="latin-1"`.
+- **Wymagane makra NDK:** do kompilacji oficjalnego `whdload.i` w `vasm` wymagane są definicje struktur w `exec/types.i` (`STRUCTURE`, `STRUCT`, `RPTR`, `UWORD`, `ULONG`, `APTR`, `LABEL`) oraz makra wyliczeniowe w `utility/tagitem.i` (`TAG_USER`, `ENUM`, `EITEM`). Pozostałe pliki `INCLUDE` z `whdload.i` mogą być pustymi stubami.
+- **Kompilacja `.slave` (brak relokacji i zakaz `movec` / `resload_SetCACR` pod JIT):**
+  - Kompiluj `whdload_slave.s` flagami `vasmm68k_mot -m68020 -Fhunkexe -kick1hunks -no-opt -nosym`.
+  - **NIE wywołuj `resload_SetCACR` ani instrukcji `movec`** w `.slave` — w trybie `THEA1200 v1.0.5 (68040 + JIT)` zmiana `CACR` wywołuje wyjątek WHDLoad i powrót do AmigaDOS.
+- **Pamięć i format archiwum:**
+  - Ustaw `ws_Version = 17` oraz `ws_ExpMem = $00780000` (7.5 MB; na THEA1200 / Amiberry mapowane w przestrzeni 32-bitowej `$40000000` przy `z3mem_size=16`).
+  - Paczka **`.lha`** (dla WHDBoot / Amiberry / THEA1200) **NIE może zawierać `S/startup-sequence`** — musi mieć strukturę `NazwaGry/NazwaGry.slave`, `NazwaGry/NazwaGry.info`, `NazwaGry.info` oraz binaria.
+  - Paczka **`_FSUAE.zip`** (dla FS-UAE) **MUSI zawierać `S/startup-sequence`** uruchamiający bezpośrednio plik wykonywalny.
