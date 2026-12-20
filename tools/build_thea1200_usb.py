@@ -71,6 +71,6 @@ def build_usb(usb, lhas=None):
     return True, f"Zsynchronizowano {count} wlasnych dem w whdload_db.xml (bezstratny XML + SHA-1 OK)"
 
 if __name__ == "__main__":
-    usb = sys.argv[1] if len(sys.argv) > 1 else "/run/media/malek69/EBF6-F1CB"
+    usb = sys.argv[1] if len(sys.argv) > 1 else "/run/media/malek69/THEA1200"
     ok, msg = build_usb(usb, sys.argv[2:])
     print(msg)

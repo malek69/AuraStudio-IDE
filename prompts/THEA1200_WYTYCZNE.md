@@ -26,3 +26,18 @@ Obowiązujące zasady przy tworzeniu, konwersji i testowaniu produkcji `.lha` dl
 * **Tryb Workbench (`.vhd` + `.uae` na USB):** po włożeniu pustego pendrive'a FAT32/exFAT i uruchomieniu trybu Workbench konsola kopiuje na USB dwa obrazy dysków **`.vhd`** oraz plik konfiguracyjny **`.uae`** (gdzie fabrycznie skonfigurowane jest **8 MB Fast RAM** — stąd limit `<= 7.5 MB` dla `ws_ExpMem` w WHDLoad, ponieważ `0.5 MB` zajmuje sam WHDLoad).
 * **Obrazy CD-ROM (`CD0:`) i dyskietek (`.adf`):** zewnętrzne napędy CD-ROM USB oraz stacje dyskietek USB nie są obsługiwane (z wyjątkiem *Greaseweazle* przy zegarze `14 MHz`), ale **obrazy płyt CD (`.iso`/`.cue`)** można montować w `CD0:` (po skopiowaniu sterownika `CD0` z `Storage/DOSDrivers` do `Devs/DOSDrivers`), a obrazy **`.adf`** montować przez *System Manager* (uruchamiane resetem `Ctrl + Amiga + Amiga`).
 * **Peryferia i sieć:** oryginalna mysz Amigi 9-pin przez adapter USB działa w Workbenchu poprawnie; joysticki 9-pin przez adapter USB wymagają mapowania przycisku Fire; połączenie sieciowe jest możliwe przez port szeregowy USB-Serial (*Roadshow* / *Miami* na `serial.device`) — zarówno z komputerem PC, jak i autonomicznie przez wirtualny modem Wi-Fi SLIP/PPP na mikrokontrolerze **ESP32 / ESP8266** (np. projekt `thea1200_esp_wifi`).
+
+
+## 5. Dodatkowe reguły techniczne `.slave` (WHDLoad v17) i zarządzanie plikami roboczymi
+* **Dokładny układ nagłówka `WHDLOADS` v17 (`54 B` / `$36`):**
+  * `+$00`: `moveq #-1,d0; rts` (`4 B`, `ws_Security = $70ff4e75`)
+  * `+$04`: `"WHDLOADS"` (`8 B`), `+$0c`: `ws_Version = 17` (`2 B`), `+$0e`: `ws_Flags = $0026` lub `$0036` (`2 B`)
+  * `+$10`: `ws_BaseMemSize = $00200000` (`4 B`), `+$20`: `ws_ExpMem = $00780000` (`4 B`, maks. `7.5 MB` na THEA1200)
+  * `+$32`: `ws_config = 0` (`2 B` — **obowiązkowe** dla `ws_Version >= 17`; brak tych 2 bajtów powoduje błąd `Slave is illegal.`).
+* **Wyjście do menu WHDLoad (`resload_Abort`):** wywoływać wyłącznie przez **`jmp 4(a2)`** (nigdy `jsr 4(a2)`) z kodem przyczyny na stosie (`pea TDREASON_OK.w` / `pea -1.w` z `a0 = resload`).
+* **Rozmieszczenie hunków AGA w pamięci:** wszystkie sekcje zawierające listy Coppera (`cop_chip`), bufory bitplanów (`bpl_chip`) oraz próbki audio Paula (`mod_chip`) muszą trafić do **Chip RAM (`$00040000–$1FFFFF`)**; w `ExpMem` (Fast RAM) mogą znajdować się wyłącznie sekcje `CODE`, tablice obliczeniowe, bufor `chunky` oraz `Z-Buffer`.
+* **Izolacja plików roboczych:** wszystkie tymczasowe kompilacje `.slave` i paczki testowe `.lha` należy trzymać w katalogu `build/test_lha/` i nigdy nie nadpisywać plików w `releases/` ani `releases/FROZEN/`.
+
+## 7. Diagnostyka Amiberry WHDBoot (`--log` + telemetry)
+- Przy uruchamianiu testów `.lha` przez Amiberry zawsze przekazywać `-s chipset=aga -s chipmem_size=4 -s z3mem_size=16 -s fpu_model=68881 --log` oraz filtrować wyjście po `RES ->|PAL mode|AUD0|WHD|Abort|Exception|Kickstart|Boot|PC=`.
+- Kompilacja `.slave` w `vasmm68k_mot` **wymaga** wcięcia dyrektyw/instrukcji oraz flag `-m68020 -Fhunkexe -kick1hunks -no-opt -nosym`.

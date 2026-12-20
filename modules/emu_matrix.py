@@ -187,11 +187,12 @@ class EmuMatrixPane(QWidget):
         q = shlex.quote(art)
         if emu == "custom": self.run_cmd(extra.replace("{art}", q) if "{art}" in extra else f"{extra} {q}")
         elif emu == "amiberry":
+            home = os.path.expanduser("~")
             usb = self._cfg("usb_mount_base", f"/run/media/{os.environ.get('USER', 'user')}")
-            fs = f"--filesystem={usb}" if os.path.isdir(usb) else f"--filesystem={os.path.dirname(art)}"
+            fs = f"--filesystem={home}" + (f" --filesystem={usb}" if os.path.isdir(usb) else "")
             c = self._cfg("cmd_amiberry", "amiberry" if shutil.which("amiberry") else f"flatpak run {fs} com.blitterstudio.amiberry")
             gs = "-G" if self.chk_fs.isChecked() else ""
-            self.run_cmd(f"{c} --autoload {q} -s cpu_model=68040 -s cpu_speed=max -s cachesize=8192 -s immediate_blits=true {gs}".strip())
+            self.run_cmd(f"{c} --autoload {q} -s chipset=aga -s chipmem_size=4 -s z3mem_size=16 -s cpu_model={cpu} -s fpu_model=68881 -s cpu_speed=max -s cachesize=8192 -s immediate_blits=true {gs} --log 2>&1 | grep --line-buffered -E 'RES ->|PAL mode|AUD0|WHD|Abort|Exception|Kickstart|Boot|PC='".strip())
         elif emu == "retroarch": self.run_cmd(f"{self._cfg('cmd_retroarch', 'retroarch')} -L puae_libretro.so {q}")
         else:
             c = shlex.quote(self._find_amulet_bin()) if emu == "amulet" else self._cfg("cmd_fsuae", "fs-uae")
