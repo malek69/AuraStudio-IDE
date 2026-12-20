@@ -53,8 +53,13 @@ def convert_to_thea1200(src_path, out_dir=None):
         if not slaves:
             exes = [f for f in os.listdir(sub) if os.path.isfile(os.path.join(sub, f)) and open(os.path.join(sub, f), "rb").read(4) == b"\x00\x00\x03\xf3"]
             if not exes: raise RuntimeError("Brak .slave ani pliku wykonywalnego Amiga HUNK!")
-            tpl = os.path.expanduser("~/amiga1200-vector-engine/src/whdload_slave.s")
-            s_code = open(tpl).read().replace("VECTOR_ENGINE", exes[0]).replace("VectorEngine3D AGA v2.0.3", stem)
+            ep = os.path.join(sub, exes[0])
+            eb = bytearray(open(ep, "rb").read())
+            if b"\x4e\x7a\x08\x01\x4e\x73" in eb:
+                open(ep, "wb").write(eb.replace(b"\x4e\x7a\x08\x01\x4e\x73", b"\x70\x00\x4e\x75\x4e\x71"))
+                notes.append("Usunieto movec vbr (User Mode fix)")
+            tpl = os.path.expanduser("~/amiga1200-vector-engine/tools/demo_2d_src/whdload_slave.s")
+            s_code = open(tpl).read().format(DEMO_TITLE=stem, DEMO_CREDITS="(THEA1200 v1.0.5)", EXE_NAME=exes[0])
             s_file = os.path.join(td, "auto.s"); open(s_file, "w").write(s_code)
             slv_name = f"{stem}.slave"
             subprocess.run(["vasmm68k_mot", "-m68020", "-Fhunkexe", "-kick1hunks", "-no-opt", "-nosym", s_file, "-o", os.path.join(sub, slv_name)], check=True)

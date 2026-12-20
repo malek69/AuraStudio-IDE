@@ -15,3 +15,7 @@
    - Archiwa `.lha` dla WHDBoot **nie mogą** zawierać katalogu `S/startup-sequence`; archiwa `_THEA1200.zip` dla FS-UAE i dysków AmigaOS **zawierają** `S/startup-sequence`.
    - Bezpieczna głośność Pauli DMA: `#22-#28` (`$0016-$001c`).
    - W pliku `AGS/Amiga Game Selector.cfg` nigdy nie zmieniaj `z3mem_size`, `fastmem_size` ani `cpu_model` (zgodność ze stanem `.uss`).
+
+## Dokumenty referencyjne platform docelowych
+* **THEA1200 (Firmware v1.0.5):** `prompts/THEA1200_WYTYCZNE.md`
+* **WHDLoad (.slave/.lha) & Emulatory (Amiberry, FS-UAE, WinUAE):** `prompts/WHDLOAD_I_EMULATORY_WYTYCZNE.md`
