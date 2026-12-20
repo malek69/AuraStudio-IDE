@@ -35,4 +35,4 @@ Uniwersalne, modułowe środowisko twórcze (Low-Code / Visual Blocks) pod **Cac
 
 ![AuraStudio-IDE](docs/screenshots/ide_preview.png)
 
-- **Red Book (Złote Zasady AmigaOS HUNK, WHDLoad & THEA1200):** [docs/AMIGA_THEA1200_RED_BOOK.md](docs/AMIGA_THEA1200_RED_BOOK.md)
+- **Amiga & THEA1200 Guru Book (Złote Zasady AmigaOS HUNK, WHDLoad & THEA1200):** [docs/AMIGA_THEA1200_GURU_BOOK.md](docs/AMIGA_THEA1200_GURU_BOOK.md)

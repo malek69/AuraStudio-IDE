@@ -1,4 +1,4 @@
-# AMIGA 1200 & THEA1200 — RED BOOK (ZŁOTE ZASADY)
+# AMIGA 1200 & THEA1200 — GURU BOOK — BUDOWA PLIKÓW HUNK, WHDLOAD & THEA1200
 
 > Kompletny podręcznik inżynieryjny oparty na specyfikacji AmigaOS NDK, oficjalnym `whdload.i` (v1.38 / WHDLoad 21.0) oraz architekturze fabrycznego **THEA1200 (Firmware v1.0.5 / Amiberry Lite)**.
 
