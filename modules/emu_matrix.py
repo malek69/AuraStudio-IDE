@@ -4,8 +4,8 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, QComboBox, QButtonGroup, QPushButton, QTextEdit, QCheckBox, QLineEdit, QInputDialog, QMessageBox, QFileDialog)
 
 PROFILES = {
-    "THEA1200 Standard (Amiberry 68020 14MHz)": ("amiberry", "68020", False, "8192", "-s cpu_speed=real -s cpu_cycle_exact=true -s blitter_cycle_exact=true"),
-    "THEA1200 Turbo v1.0.5 (Amiberry 68040 JIT)": ("amiberry", "68040", True, "8192", "-s cpu_speed=max -s immediate_blits=true"),
+    "THEA1200 v1.0.5 Standard (Amiberry 68040 JIT)": ("amiberry", "68040", True, "8192", "-s cpu_speed=max -s immediate_blits=true"),
+    "A1200 Stock 14MHz Cycle-Exact (Amiberry)": ("amiberry", "68020", False, "8192", "-s cpu_speed=real -s cpu_cycle_exact=true -s blitter_cycle_exact=true"),
     "A1200 Blizzard 1230 68030 50MHz (Amiberry)": ("amiberry", "68030", False, "8192", "-s cpu_multiplier=4 -s immediate_blits=true"),
     "A1200 Turbo 68030 JIT (FS-UAE .zip)": ("fsuae", "68030", True, "8192", "--amiga_model=A1200"),
     "A1200 Baremetal 68020 (FS-UAE .zip)": ("fsuae", "68020", False, "4096", "--amiga_model=A1200 --accuracy=1"),
