@@ -6,7 +6,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout, QPushButton, QComboBox, QTabWidget, QScrollArea, QSizePolicy, QTextEdit,
     QLabel, QMessageBox, QListWidget, QInputDialog, QDockWidget
 )
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QTimer, Qt
 from tools.project_registry import ProjectRegistry
 from tools.engine_tracker import EngineDriftTracker
 from core.patcher import TimeMachinePatcher
@@ -82,14 +82,14 @@ class AuraStudioIDE(QMainWindow):
         ray.addLayout(top)
 
         emu_bar = QHBoxLayout(); self.emu_label = QLabel(); emu_bar.addWidget(self.emu_label, 1)
-        self.top_emu_box = QComboBox(); self.top_emu_box.addItems(list(PROFILES.keys()))
-        emu_bar.addWidget(self.top_emu_box); ray.addLayout(emu_bar)
+        ray.addLayout(emu_bar)
+        self._telem_timer = QTimer(self); self._telem_timer.timeout.connect(self._sync_emu_banner); self._telem_timer.start(250)
         self.ms_ribbon = MilestoneRibbon(lambda: self.current_pdir or self.ide_dir, self.overlay)
 
         self.dhost = QMainWindow(); self.dhost.setWindowFlags(Qt.Widget); self.dhost.setDockNestingEnabled(True); self.tabs = QTabWidget()
         tt = QWidget(); tl = QVBoxLayout(tt)
         self.console = InteractiveConsolePane(lambda: self.current_pdir or self.ide_dir, self.chat_pane.paste_text_into_chat, self)
-        self.emu_matrix = EmuMatrixPane(lambda: self.current_pdir or self.ide_dir, self.console.send_command, self); self.emu_matrix.prof_box.currentTextChanged.connect(self._sync_emu_banner); self.top_emu_box.currentTextChanged.connect(self.emu_matrix.prof_box.setCurrentText); self.emu_matrix.prof_box.currentTextChanged.connect(self.top_emu_box.setCurrentText)
+        self.emu_matrix = EmuMatrixPane(lambda: self.current_pdir or self.ide_dir, self.console.send_command, self); self.emu_matrix.prof_box.currentTextChanged.connect(self._sync_emu_banner); self.emu_matrix.on_change = self._sync_emu_banner; self.emu_matrix.pkg_box.currentTextChanged.connect(self._sync_emu_banner)
         _emu_sc = QScrollArea(); _emu_sc.setWidgetResizable(True); _emu_sc.setFrameShape(QScrollArea.Shape.NoFrame); _emu_sc.setWidget(self.emu_matrix); _emu_sc.setMinimumHeight(24); _emu_sc.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Ignored)
         tl.setContentsMargins(2, 2, 2, 2); tl.addWidget(_emu_sc, 1); self.tabs.addTab(tt, "Testy Emu")
         self.demo_ui = DemoDirectorWidget()
@@ -161,11 +161,8 @@ class AuraStudioIDE(QMainWindow):
             QMessageBox.warning(self, "AI Bridge - Błąd", msg)
 
     def _sync_emu_banner(self, prof_name=None):
-        name = prof_name or self.emu_matrix.prof_box.currentText()
-        emu, cpu, jit, fast, _ = self.emu_matrix.get_all_profiles().get(name, ("amiberry", "68040", True, "16384", ""))
-        mem = "16 MB ExpMem" if emu == "amiberry" else ("32 MB Z3" if cpu == "68060" else f"{int(fast)//1024} MB Fast")
-        short = name.split("(")[0].strip()
-        self.emu_label.setText(f"{short}  |  {emu.upper()}  |  MC{cpu} (JIT: {'ON' if jit else 'OFF'})  |  Chip: 2 MB + {mem}")
+        if not hasattr(self, "emu_matrix") or not hasattr(self, "emu_label"): return
+        self.emu_label.setText(self.telemetry.collect_live(self.emu_matrix, getattr(self, "console", None), self.current_pdir))
 
     def _load_proj_tabs(self, name, pdir, proj):
         if isinstance(proj, dict) and proj.get("tabs"): return proj["tabs"]
@@ -284,9 +281,6 @@ class AuraStudioIDE(QMainWindow):
         self.emu_matrix.prof_box.blockSignals(True); self.emu_matrix.prof_box.clear(); self.emu_matrix.prof_box.addItems(all_e)
         if self.emu_matrix.prof_box.findText(ecur)>=0: self.emu_matrix.prof_box.setCurrentText(ecur)
         self.emu_matrix.prof_box.blockSignals(False)
-        if hasattr(self, "top_emu_box"):
-            self.top_emu_box.blockSignals(True); self.top_emu_box.clear(); self.top_emu_box.addItems(all_e)
-            self.top_emu_box.setCurrentText(self.emu_matrix.prof_box.currentText()); self.top_emu_box.blockSignals(False)
         self.lbl_p.setText(tr(self.cfg, "proj")); self.lbl_v.setText(tr(self.cfg, "view"))
         for idx, t in enumerate(tr(self.cfg, "tabs")): self.tabs.setTabText(idx, t)
         for dk, t in zip((self.d1, self.d2, self.d3), tr(self.cfg, "docks")): dk.setWindowTitle(t)

@@ -39,15 +39,23 @@ class EmuMatrixPane(QWidget):
             b.clicked.connect(lambda _, x=cid: self._pick_cpu(x)); self.cpu_btns[cid] = b; r_hw.addWidget(b)
         r_hw.addStretch(1); lay.addLayout(r_hw)
 
-        r2 = QHBoxLayout(); r2.setSpacing(4)
-        self.ram_box = QComboBox(); self.ram_box.addItems(["4096", "8192", "16384", "32768"])
-        self.chk_jit = QCheckBox("JIT"); self.chk_fs = QCheckBox("FS"); self.chk_aud = QCheckBox("Audyt"); self.chk_aud.setChecked(True)
+        r2 = QHBoxLayout(); r2.setSpacing(3)
+        self.ram_box = QComboBox(); self.ram_box.addItems(["4096", "8192", "16384", "32768", "65536"]); self.ram_box.hide()
+        self.ram_btns = {}
+        r2.addWidget(QLabel("Fast RAM:"))
+        for rkb, rlbl in [("4096","4 MB"), ("8192","8 MB"), ("16384","16 MB"), ("32768","32 MB"), ("65536","64 MB")]:
+            rb = QPushButton(rlbl); rb.setCheckable(True); rb.setStyleSheet("QPushButton{padding:3px 7px;font-size:11px;background:#0f172a;color:#94a3b8;border:1px solid #1e293b;border-radius:4px;} QPushButton:checked{background:#1d4ed8;color:#ffffff;border:1px solid #60a5fa;font-weight:bold;}")
+            rb.clicked.connect(lambda _, x=rkb: self._pick_ram(x)); self.ram_btns[rkb] = rb; r2.addWidget(rb)
+        r2.addSpacing(6)
+        self.chk_jit = QCheckBox("JIT"); self.chk_jit.stateChanged.connect(lambda _: self.on_change() if hasattr(self, "on_change") else None); self.chk_fs = QCheckBox("FS"); self.chk_aud = QCheckBox("Audyt"); self.chk_aud.setChecked(True)
+        r2.addWidget(self.chk_jit); r2.addWidget(self.chk_fs); r2.addWidget(self.chk_aud); r2.addStretch(1); lay.addLayout(r2)
+
+        r_act = QHBoxLayout(); r_act.setSpacing(6)
         b0 = QPushButton("USB .lha"); b0.clicked.connect(self.convert_lha_dialog)
         b1 = QPushButton("Sprawdź"); b1.clicked.connect(self.run_arch_audit)
-        b2 = QPushButton("▶ Uruchom Test"); b2.setStyleSheet("background:#15803d;color:white;font-weight:bold;padding:4px 10px;")
+        b2 = QPushButton("▶ Uruchom Test"); b2.setStyleSheet("background:#15803d;color:white;font-weight:bold;padding:4px 12px;border-radius:4px;")
         b2.clicked.connect(self.launch_selected_test)
-        r2.addWidget(QLabel("Fast:")); r2.addWidget(self.ram_box); r2.addWidget(self.chk_jit); r2.addWidget(self.chk_fs); r2.addWidget(self.chk_aud)
-        r2.addStretch(1); r2.addWidget(b0); r2.addWidget(b1); r2.addWidget(b2); lay.addLayout(r2)
+        r_act.addWidget(b0); r_act.addWidget(b1); r_act.addStretch(1); r_act.addWidget(b2); lay.addLayout(r_act)
 
         r3 = QHBoxLayout(); r3.setSpacing(4)
         self.extra_inp = QLineEdit(); self.extra_inp.setPlaceholderText("Dodatkowe flagi emulatora...")
@@ -77,16 +85,22 @@ class EmuMatrixPane(QWidget):
     def _pick_emu(self, eid):
         self._cur_emu = eid
         for k, b in self.emu_btns.items(): b.setChecked(k == eid)
+        if hasattr(self, "on_change"): self.on_change()
+    def _pick_ram(self, rkb):
+        self.ram_box.setCurrentText(rkb)
+        for k, b in self.ram_btns.items(): b.setChecked(k == rkb)
+        if hasattr(self, "on_change"): self.on_change()
     def _pick_cpu(self, cid):
         self._cur_cpu = cid
         for k, b in self.cpu_btns.items(): b.setChecked(k == cid)
+        if hasattr(self, "on_change"): self.on_change()
     def _on_prof(self, name):
         p = self.get_all_profiles().get(name)
         if not p: return
         emu, cpu, jit_b, fast, extra = p
         self._pick_emu(emu if emu in self.emu_btns else "custom")
         self._pick_cpu(cpu if cpu in self.cpu_btns else "68040")
-        if self.ram_box.findText(str(fast)) >= 0: self.ram_box.setCurrentText(str(fast))
+        self._pick_ram(str(fast))
         self.chk_jit.setChecked(bool(jit_b)); self.chk_fs.setChecked("-G" in extra or "--fullscreen" in extra)
         self.extra_inp.setText(extra); self.info_box.setPlainText(f"[SZABLON] {name}\nEmu: {emu} | CPU: {cpu} | Fast: {fast} KB | JIT: {jit_b}\n\n{ARCH_RULES}")
 

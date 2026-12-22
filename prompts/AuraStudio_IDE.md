@@ -10,4 +10,5 @@
   * `modules/stream_tools.py` & `modules/twitch_overlay.py` — edytor promptów (`prompts/*.md`) i nakładka OBS (`~/.aurastudio/obs_overlay.html`).
   * `modules/settings_pane.py` — konfiguracja projektów, emulatorów, ścieżki USB i limitu ExpMem `7.5 MB`.
 - **Dokumentacja bazowa:** `prompts/AMIGA_THEA1200_GURU_BOOK.md`
+- **Rola nadrzędna:** Nadzór nad spójnością wspólnego silnika i narzędzi we wszystkich projektach (przy zachowaniu ich 100% autonomii bez IDE).
 - **Zadanie bieżące:** 

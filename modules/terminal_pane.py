@@ -1,7 +1,7 @@
 import re, shlex, signal, subprocess
 import os
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QPlainTextEdit, QLineEdit, QPushButton, QApplication, QLabel
-from PySide6.QtCore import QProcess
+from PySide6.QtCore import QProcess, QTimer, QTimer
 from PySide6.QtGui import QFont, QTextCursor
 
 class InteractiveConsolePane(QWidget):
@@ -13,8 +13,9 @@ class InteractiveConsolePane(QWidget):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(4, 4, 4, 4)
         bar = QHBoxLayout()
+        self.state_lbl = QLabel("● GOTOWA ($)"); self.state_lbl.setStyleSheet("color:#22c55e;font-weight:bold;padding:0 6px;")
         self.cwd_lbl = QLabel(f"Katalog: {self.cwd}")
-        bar.addWidget(self.cwd_lbl, 1)
+        bar.addWidget(self.state_lbl); bar.addWidget(self.cwd_lbl, 1)
         for t, sl in [("Wklej & Wykonaj", self.paste_and_run), ("Kopiuj wynik", self.copy_output), ("Wklej do Czatu", self.push_output_to_chat), ("Ctrl+C", self.send_sigint), ("Wyczyść", self.clear_output)]:
             b = QPushButton(t); b.clicked.connect(sl); bar.addWidget(b)
         lay.addLayout(bar)
@@ -40,7 +41,43 @@ class InteractiveConsolePane(QWidget):
         self.proc.setProcessChannelMode(QProcess.MergedChannels)
         self.proc.readyReadStandardOutput.connect(self._on_stdout)
         self.proc.finished.connect(self._on_finished)
+        self._was_busy = False
+        self._poll_timer = QTimer(self); self._poll_timer.timeout.connect(self._poll_busy); self._poll_timer.start(350)
+        self._was_busy = False
+        self._poll_timer = QTimer(self); self._poll_timer.timeout.connect(self._poll_busy); self._poll_timer.start(350)
         self._start_shell()
+        self._append_text(f"{self.cwd} $ ")
+        self._append_text(f"{self.cwd} $ ")
+    def _poll_busy(self):
+        busy = False
+        if self.proc.state() == QProcess.Running and self.proc.processId():
+            res = subprocess.run(["pgrep", "-P", str(self.proc.processId())], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            busy = (res.returncode == 0)
+        if busy != getattr(self, "_was_busy", False):
+            self._was_busy = busy
+            if busy:
+                self.state_lbl.setText("⚙ PRACUJE...")
+                self.state_lbl.setStyleSheet("color:#f59e0b;font-weight:bold;padding:0 6px;")
+            else:
+                self.state_lbl.setText("● GOTOWA ($)")
+                self.state_lbl.setStyleSheet("color:#22c55e;font-weight:bold;padding:0 6px;")
+                self._append_text(f"\n{self.cwd} $ ")
+
+    def _poll_busy(self):
+        busy = False
+        if self.proc.state() == QProcess.Running and self.proc.processId():
+            res = subprocess.run(["pgrep", "-P", str(self.proc.processId())], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            busy = (res.returncode == 0)
+        if busy != getattr(self, "_was_busy", False):
+            self._was_busy = busy
+            if busy:
+                self.state_lbl.setText("⚙ PRACUJE...")
+                self.state_lbl.setStyleSheet("color:#f59e0b;font-weight:bold;padding:0 6px;")
+            else:
+                self.state_lbl.setText("● GOTOWA ($)")
+                self.state_lbl.setStyleSheet("color:#22c55e;font-weight:bold;padding:0 6px;")
+                self._append_text(f"\n{self.cwd} $ ")
+
     def _resolve_cwd(self):
         d = self.get_cwd() if callable(self.get_cwd) else self.get_cwd
         return d if (d and os.path.isdir(d)) else os.path.expanduser("~")
@@ -71,12 +108,24 @@ class InteractiveConsolePane(QWidget):
 
     def _on_finished(self):
         if self._closing: return
-        self._append_text("\n[Powłoka zakończona - restart...]\n"); self._start_shell()
+        self._append_text("\n[Powłoka zakończona - restart...]\n"); self._was_busy = False
+        self._poll_timer = QTimer(self); self._poll_timer.timeout.connect(self._poll_busy); self._poll_timer.start(350)
+        self._was_busy = False
+        self._poll_timer = QTimer(self); self._poll_timer.timeout.connect(self._poll_busy); self._poll_timer.start(350)
+        self._start_shell()
+        self._append_text(f"{self.cwd} $ ")
+        self._append_text(f"{self.cwd} $ ")
 
     def send_command(self, cmd):
         cmd = (cmd or "").strip("\r\n")
         if not cmd: return
-        if self.proc.state() != QProcess.Running: self._start_shell()
+        if self.proc.state() != QProcess.Running: self._was_busy = False
+        self._poll_timer = QTimer(self); self._poll_timer.timeout.connect(self._poll_busy); self._poll_timer.start(350)
+        self._was_busy = False
+        self._poll_timer = QTimer(self); self._poll_timer.timeout.connect(self._poll_busy); self._poll_timer.start(350)
+        self._start_shell()
+        self._append_text(f"{self.cwd} $ ")
+        self._append_text(f"{self.cwd} $ ")
         self._append_text(f"\n$ {cmd}\n"); self.proc.write((cmd + "\n").encode("utf-8"))
 
     def run_input_line(self):
@@ -102,11 +151,14 @@ class InteractiveConsolePane(QWidget):
 
     def send_sigint(self):
         if self.proc.state() == QProcess.Running:
+            self.proc.write(b"\x03")
             pid = self.proc.processId()
             if pid:
                 subprocess.run(["pkill", "-INT", "-P", str(pid)], check=False)
-                try: os.kill(pid, signal.SIGINT)
-                except Exception: pass
+                try: os.kill(-pid, signal.SIGINT)
+                except Exception:
+                    try: os.kill(pid, signal.SIGINT)
+                    except Exception: pass
             self._append_text("\n[^C]\n")
 
     def clear_output(self): self.output.clear()
