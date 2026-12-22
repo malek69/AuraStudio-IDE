@@ -115,7 +115,8 @@ class AuraStudioIDE(QMainWindow):
         self.d_emu.raise_()
         self.d3 = self.ws.register("console", tr(self.cfg,"docks")[2], self.console, Qt.BottomDockWidgetArea)
         self.dhost.splitDockWidget(self.d1, self.d_emu, Qt.Horizontal)
-        ray.addWidget(self.dhost, 1); self.dhost.resizeDocks([self.d1, self.d_emu], [270, 580], Qt.Horizontal); self.dhost.resizeDocks([self.d1, self.d3], [340, 400], Qt.Vertical)
+        ray.addWidget(self.dhost, 1); for _dk_item in (self.d1, self.d_emu, self.ms_ribbon, tt): _dk_item.setMinimumHeight(36)
+        self.dhost.resizeDocks([self.d1, self.d_emu], [250, 600], Qt.Horizontal); self.dhost.resizeDocks([self.d1, self.d3], [230, 510], Qt.Vertical)
 
         cb = QHBoxLayout()
         for l, f in [("Wklej do Konsoli", self.console.paste_and_run), ("Wklej wynik do Czatu", self.console.push_output_to_chat), ("Zastosuj z Czatu", self.bridge.pull_from_chat), ("Cofnij (Git)", self.undo_last)]: b=QPushButton(l); b.clicked.connect(f); cb.addWidget(b)

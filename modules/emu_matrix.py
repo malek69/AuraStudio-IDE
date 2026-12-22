@@ -1,7 +1,7 @@
 import struct, tempfile
 import os, json, shlex, shutil, subprocess
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, QComboBox, QButtonGroup, QPushButton, QTextEdit, QCheckBox, QLineEdit, QInputDialog, QMessageBox, QFileDialog)
+from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, QComboBox, QSizePolicy, QButtonGroup, QPushButton, QTextEdit, QCheckBox, QLineEdit, QInputDialog, QMessageBox, QFileDialog)
 
 PROFILES = {
     "THEA1200 v1.0.5 Standard (Amiberry 68040 JIT)": ("amiberry", "68040", True, "8192", "-s cpu_speed=max -s immediate_blits=true"),
@@ -13,56 +13,74 @@ PROFILES = {
 }
 ARCH_RULES = "THEA1200 v1.0.5 (Amiberry Lite 5.8.10, exFAT, bez wymogu Games/): Chip RAM 2MB | ExpMem <= 7.5MB ($00780000) | .slave bez HUNK_RELOC32 i movec | .lha bez S/startup-sequence | .zip z S/startup-sequence"
 
-class EmuMatrixPane(QWidget):
-    def __init__(self, get_pdir_fn, run_cmd_fn, parent=None):
+class EmuMatrixPa    def __init__(self, get_pdir_fn, run_cmd_fn, parent=None):
         super().__init__(parent)
         self.get_pdir, self.run_cmd = get_pdir_fn, run_cmd_fn
-        lay = QVBoxLayout(self); lay.setContentsMargins(4, 2, 4, 2); lay.setSpacing(3)
-        _pkg_row = QHBoxLayout()
-        _pkg_lbl = QLabel("Wybierz paczke (releases/):")
-        _pkg_lbl.setStyleSheet("color:#9aa4b2;font-weight:bold;")
-        self.pkg_box = QComboBox()
-        self.pkg_box.setMinimumWidth(340)
+        lay = QVBoxLayout(self); lay.setContentsMargins(4, 4, 4, 4); lay.setSpacing(4)
+
+        # Wiersz 1: Paczka z releases/
+        r_pkg = QHBoxLayout(); r_pkg.setSpacing(4)
+        _pl = QLabel("Paczka:"); _pl.setStyleSheet("color:#9aa4b2;font-weight:bold;")
+        self.pkg_box = QComboBox(); self.pkg_box.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.pkg_box.currentIndexChanged.connect(lambda _: self.run_arch_audit() if hasattr(self, "chk_aud") and self.chk_aud.isChecked() else None)
-        _pkg_ref = QPushButton("↻")
-        _pkg_ref.setFixedWidth(36); _pkg_ref.setStyleSheet("padding:2px 4px;font-size:14px;font-weight:bold;")
-        _pkg_ref.clicked.connect(lambda: (self.refresh_pkg_list(), self.run_arch_audit()))
-        _pkg_row.addWidget(_pkg_lbl); _pkg_row.addWidget(self.pkg_box, 1); _pkg_row.addWidget(_pkg_ref)
-        cards = QHBoxLayout(); cards.setSpacing(6); self.badges = {}
-        for k, t in [("art", "PACZKA"), ("mem", "EXPMEM <=7.5M"), ("slave", ".SLAVE HUNK"), ("whd", "WHDBOOT")]:
-            l = QLabel(f"{t}\n—"); l.setAlignment(Qt.AlignCenter)
-            l.setStyleSheet("background:#0f172a;color:#94a3b8;border:1px solid #1e293b;border-radius:6px;padding:2px 4px;font-weight:bold;font-size:10px;")
-            self.badges[k] = l; cards.addWidget(l, 1)
-        lay.addLayout(_pkg_row)
-        lay.addLayout(cards)
-        r1 = QHBoxLayout(); r1.addWidget(QLabel("Szablon:"))
+        _pr = QPushButton("↻"); _pr.setToolTip("Odśwież listę paczek z releases/"); _pr.setFixedWidth(34); _pr.setStyleSheet("padding:2px;font-weight:bold;")
+        _pr.clicked.connect(lambda: (self.refresh_pkg_list(), self.run_arch_audit()))
+        r_pkg.addWidget(_pl); r_pkg.addWidget(self.pkg_box, 1); r_pkg.addWidget(_pr)
+        lay.addLayout(r_pkg)
+
+        # Wiersz 2: Szablon sprzetowy
+        r1 = QHBoxLayout(); r1.setSpacing(4)
         self.prof_box = QComboBox(); self.prof_box.addItems(list(self.get_all_profiles().keys()))
+        self.prof_box.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.prof_box.currentTextChanged.connect(self._on_prof)
-        b_sv = QPushButton("Zapisz Szablon"); b_sv.clicked.connect(self.save_template)
-        b_dl = QPushButton("Usuń"); b_dl.clicked.connect(self.delete_template)
-        r1.addWidget(self.prof_box, 1); r1.addWidget(b_sv); r1.addWidget(b_dl); lay.addLayout(r1)
-        st_btn = "QPushButton{background:#0f172a;color:#cbd5e1;border:1px solid #334155;border-radius:5px;padding:4px 8px;font-weight:bold;}QPushButton:checked{background:#2563eb;color:#ffffff;border:1px solid #38bdf8;}"
-        r_emu = QHBoxLayout(); r_emu.addWidget(QLabel("Emulator:")); self.emu_btns = {}
-        for eid, elbl in [("amiberry", "Amiberry"), ("amulet", "AMULET 0.4.4"), ("fsuae", "FS-UAE"), ("retroarch", "RetroArch"), ("custom", "Własny")]:
-            b = QPushButton(elbl); b.setCheckable(True); b.setStyleSheet(st_btn); b.clicked.connect(lambda _, x=eid: self._pick_emu(x))
-            self.emu_btns[eid] = b; r_emu.addWidget(b, 1)
-        lay.addLayout(r_emu)
-        r2 = QHBoxLayout(); r2.addWidget(QLabel("CPU:")); self.cpu_btns = {}
+        bs = QPushButton("Zapisz"); bs.setToolTip("Zapisz własny szablon"); bs.clicked.connect(self.save_template)
+        bd = QPushButton("Usuń"); bd.setToolTip("Usuń wybrany szablon"); bd.clicked.connect(self.delete_template)
+        r1.addWidget(QLabel("Szablon:")); r1.addWidget(self.prof_box, 1); r1.addWidget(bs); r1.addWidget(bd)
+        lay.addLayout(r1)
+
+        # Wiersz 3: Emulator + CPU w jednym zwartym pasku
+        r_hw = QHBoxLayout(); r_hw.setSpacing(3)
+        self.emu_btns = {}
+        for eid, elbl in [("amiberry", "Amiberry"), ("fsuae", "FS-UAE"), ("retroarch", "RetroArch"), ("custom", "Własny")]:
+            b = QPushButton(elbl); b.setCheckable(True); b.setStyleSheet("padding:3px 6px;font-size:11px;")
+            b.clicked.connect(lambda _, x=eid: self._pick_emu(x)); self.emu_btns[eid] = b; r_hw.addWidget(b)
+        r_hw.addSpacing(6)
+        self.cpu_btns = {}
         for cid in ["68020", "68030", "68040", "68060"]:
-            b = QPushButton(cid); b.setCheckable(True); b.setStyleSheet(st_btn); b.clicked.connect(lambda _, x=cid: self._pick_cpu(x))
-            self.cpu_btns[cid] = b; r2.addWidget(b)
-        self.ram_box = QComboBox(); self.ram_box.addItems(["4096", "16384", "8192", "32768"])
-        self.chk_jit = QCheckBox("JIT"); self.chk_fs = QCheckBox("Fullscreen"); self.chk_aud = QCheckBox("Auto-Audyt"); self.chk_aud.setChecked(True)
-        r2.addWidget(QLabel("Fast:")); r2.addWidget(self.ram_box); r2.addWidget(self.chk_jit); r2.addWidget(self.chk_fs); r2.addWidget(self.chk_aud); lay.addLayout(r2)
-        r3 = QHBoxLayout(); r3.addWidget(QLabel("Opcje / Binarka:"))
-        self.extra_inp = QLineEdit(); self.extra_inp.setPlaceholderText("Dodatkowe flagi lub sciezka np. /opt/amulet/amulet {art}")
-        b0 = QPushButton("Konwertuj .lha -> THEA1200"); b0.clicked.connect(self.convert_lha_dialog)
-        b1 = QPushButton("Audyt THEA1200"); b1.clicked.connect(self.run_arch_audit)
-        b2 = QPushButton("Uruchom Test"); b2.clicked.connect(self.launch_selected_test)
-        r3.addWidget(self.extra_inp, 1); r3.addWidget(b0); r3.addWidget(b1); r3.addWidget(b2); lay.addLayout(r3)
-        self.info_box = QTextEdit(); self.info_box.setReadOnly(True); self.info_box.setMinimumHeight(24); self.info_box.setMaximumHeight(48)
-        self.info_box.setStyleSheet("background:#060b19;color:#cbd5e1;border:1px solid #1e293b;font-family:Monospace;font-size:12px;padding:8px;border-radius:6px;")
-        lay.addWidget(self.info_box, 1); self._on_prof(self.prof_box.currentText())
+            b = QPushButton(cid); b.setCheckable(True); b.setStyleSheet("padding:3px 5px;font-size:11px;")
+            b.clicked.connect(lambda _, x=cid: self._pick_cpu(x)); self.cpu_btns[cid] = b; r_hw.addWidget(b)
+        r_hw.addStretch(1)
+        lay.addLayout(r_hw)
+
+        # Wiersz 4: RAM, JIT, FS, Audyt + glowne przyciski akcji
+        r2 = QHBoxLayout(); r2.setSpacing(4)
+        self.ram_box = QComboBox(); self.ram_box.addItems(["4096", "8192", "16384", "32768"])
+        self.chk_jit = QCheckBox("JIT"); self.chk_fs = QCheckBox("FS"); self.chk_fs.setToolTip("Fullscreen")
+        self.chk_aud = QCheckBox("Audyt"); self.chk_aud.setChecked(True)
+        b0 = QPushButton("USB .lha"); b0.setToolTip("Konwertuj .lha -> THEA1200 USB"); b0.clicked.connect(self.convert_lha_dialog)
+        b1 = QPushButton("Sprawdź"); b1.setToolTip("Audyt zgodności THEA1200"); b1.clicked.connect(self.run_arch_audit)
+        b2 = QPushButton("▶ Uruchom Test"); b2.setStyleSheet("background:#15803d;color:white;font-weight:bold;padding:4px 10px;"); b2.clicked.connect(self.launch_selected_test)
+        r2.addWidget(QLabel("Fast:")); r2.addWidget(self.ram_box); r2.addWidget(self.chk_jit); r2.addWidget(self.chk_fs); r2.addWidget(self.chk_aud)
+        r2.addStretch(1); r2.addWidget(b0); r2.addWidget(b1); r2.addWidget(b2)
+        lay.addLayout(r2)
+
+        # Wiersz 5: Opcje dodatkowe + 4 zwarte kafelki statusu
+        r3 = QHBoxLayout(); r3.setSpacing(4)
+        self.extra_inp = QLineEdit(); self.extra_inp.setPlaceholderText("Dodatkowe flagi emulatora...")
+        r3.addWidget(QLabel("Flagi:")); r3.addWidget(self.extra_inp, 1)
+        lay.addLayout(r3)
+
+        cards = QHBoxLayout(); cards.setSpacing(4); self.badges = {}
+        for k, t in [("art", "PACZKA"), ("mem", "EXPMEM <=7.5M"), ("slave", ".SLAVE HUNK"), ("whd", "WHDBOOT")]:
+            lbl = QLabel(f"{t}: BRAK"); lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            self.badges[k] = lbl; cards.addWidget(lbl, 1)
+        lay.addLayout(cards)
+
+        self.info_box = QTextEdit(); self.info_box.setReadOnly(True); self.info_box.setMinimumHeight(24); self.info_box.setMaximumHeight(54)
+        self.info_box.setStyleSheet("background:#060b19;color:#cbd5e1;border:1px solid #1e293b;font-family:Monospace;font-size:11px;padding:4px;border-radius:4px;")
+        lay.addWidget(self.info_box); self._on_prof(self.prof_box.currentText())
+
+rentText())
 
     def _cfg_path(self): return os.path.expanduser("~/.aurastudio/config.json")
     def _cfg(self, key, default):
@@ -114,7 +132,7 @@ class EmuMatrixPane(QWidget):
 
     def _set_badge(self, key, title, val, st="ok"):
         cols = {"ok": ("#052e16", "#4ade80", "#166534"), "warn": ("#422006", "#facc15", "#854d0e"), "err": ("#450a0a", "#f87171", "#991b1b"), "idle": ("#0f172a", "#94a3b8", "#1e293b")}
-        bg, fg, bd = cols.get(st, cols["idle"]); self.badges[key].setText(f"{title}\n{val}")
+        bg, fg, bd = cols.get(st, cols["idle"]); self.badges[key].setText(f"{title}: {val}")
         self.badges[key].setStyleSheet(f"background:{bg};color:{fg};border:1px solid {bd};border-radius:6px;padding:2px 4px;font-weight:bold;font-size:10px;")
 
     def _find_artifact(self, pdir, want_lha=True):
