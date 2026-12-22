@@ -1,0 +1,57 @@
+import os, shutil, struct, tempfile, subprocess
+
+def audit_slave_hunk(fp):
+    data = open(fp, "rb").read()
+    if len(data) < 28 or struct.unpack(">I", data[:4])[0] != 0x3F3: return False, False
+    pos = 20 + struct.unpack(">I", data[8:12])[0] * 4
+    reloc = mvc = False
+    while pos + 4 <= len(data):
+        ht = struct.unpack(">I", data[pos:pos+4])[0] & 0x1FFFFFFF; pos += 4
+        if ht == 0x3F2: continue
+        if ht in (0x3E9, 0x3EA):
+            if pos + 4 > len(data): break
+            sz = struct.unpack(">I", data[pos:pos+4])[0] * 4; pos += 4
+            code = data[pos:pos+sz]; pos += sz
+            if ht == 0x3E9:
+                for i in range(0, len(code) - 1, 2):
+                    if struct.unpack(">H", code[i:i+2])[0] in (0x4E7A, 0x4E7B): mvc = True
+        elif ht == 0x3EB: pos += 4
+        elif ht == 0x3EC:
+            reloc = True
+            while pos + 4 <= len(data):
+                cnt = struct.unpack(">I", data[pos:pos+4])[0]; pos += 4
+                if cnt == 0: break
+                pos += 4 + cnt * 4
+        elif ht == 0x3F0:
+            while pos + 4 <= len(data):
+                nl = struct.unpack(">I", data[pos:pos+4])[0]; pos += 4
+                if nl == 0: break
+                pos += nl * 4 + 4
+        else: break
+    return reloc, mvc
+
+def inspect_archive(art):
+    sz = os.path.getsize(art) / 1048576
+    warns, unp, slaves, infos, has_ss1, sl_ok = [], sz, [], set(), False, True
+    if art.lower().endswith(".lha"):
+        tmp = tempfile.mkdtemp(prefix="aura_audit_")
+        subprocess.run(["lha", "x", "-q", art], cwd=tmp, check=False); tb = 0
+        for r, _, fs in os.walk(tmp):
+            for f in fs:
+                fp = os.path.join(r, f); tb += os.path.getsize(fp); rel = os.path.relpath(fp, tmp).lower()
+                if rel == "s/startup-sequence": has_ss1 = True
+                if rel.endswith(".slave"): slaves.append(fp)
+                if rel.endswith(".info"): infos.add(rel[:-5])
+        unp = tb / 1048576
+        if has_ss1: warns.append("BLAD WHDLoad: Paczka zawiera S/startup-sequence!")
+        if not slaves: warns.append("BLAD WHDLoad: Brak pliku .slave!")
+        for sl in slaves:
+            if os.path.relpath(sl, tmp).lower()[:-6] not in infos:
+                warns.append(f"BLAD WHDBoot: Brak ikony {os.path.basename(sl)[:-6]}.info!")
+            reloc, mvc = audit_slave_hunk(sl)
+            if reloc: warns.append(f"BLAD: {os.path.basename(sl)} zawiera HUNK_RELOC32!"); sl_ok = False
+            if mvc: warns.append(f"UWAGA: {os.path.basename(sl)} zawiera movec w HUNK_CODE!"); sl_ok = False
+        shutil.rmtree(tmp, ignore_errors=True)
+    if unp > 7.5: warns.append(f"BLAD: Rozmiar {unp:.2f} MB > 7.5 MB ExpMem!")
+    elif unp > 6.8: warns.append(f"UWAGA: Rozmiar {unp:.2f} MB blisko 7.5 MB!")
+    return sz, unp, warns, bool(slaves) and sl_ok, has_ss1
