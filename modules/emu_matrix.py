@@ -55,12 +55,12 @@ class EmuMatrixPane(QWidget):
 
         cards = QHBoxLayout(); cards.setSpacing(4); self.badges = {}
         for k, t in [("art", "PACZKA"), ("mem", "EXPMEM <=7.5M"), ("slave", ".SLAVE HUNK"), ("whd", "WHDBOOT")]:
-            lbl = QLabel(f"{t}: BRAK"); lbl.setAlignment(Qt.AlignmentFlag.AlignCenter); self.badges[k] = lbl; cards.addWidget(lbl, 1)
+            lbl = QLabel(f"{t}: BRAK"); lbl.setFixedHeight(22); lbl.setAlignment(Qt.AlignmentFlag.AlignCenter); self.badges[k] = lbl; cards.addWidget(lbl, 1)
         lay.addLayout(cards)
 
-        self.info_box = QTextEdit(); self.info_box.setReadOnly(True); self.info_box.setMinimumHeight(24); self.info_box.setMaximumHeight(54)
+        self.info_box = QTextEdit(); self.info_box.setReadOnly(True); self.info_box.setMinimumHeight(45)
         self.info_box.setStyleSheet("background:#060b19;color:#cbd5e1;border:1px solid #1e293b;font-family:Monospace;font-size:11px;padding:4px;border-radius:4px;")
-        lay.addWidget(self.info_box); self._on_prof(self.prof_box.currentText())
+        lay.addWidget(self.info_box, 1); self._on_prof(self.prof_box.currentText())
 
     def _cfg_path(self): return os.path.expanduser("~/.aurastudio/config.json")
     def _cfg(self, key, default):

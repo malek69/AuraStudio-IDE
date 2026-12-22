@@ -116,7 +116,7 @@ class AuraStudioIDE(QMainWindow):
         self.d3 = self.ws.register("console", tr(self.cfg,"docks")[2], self.console, Qt.BottomDockWidgetArea)
         self.dhost.splitDockWidget(self.d1, self.d_emu, Qt.Horizontal)
         ray.addWidget(self.dhost, 1)
-        for _dk_item in (self.d1, self.d_emu, self.ms_ribbon, tt): _dk_item.setMinimumHeight(36)
+        for _dk_item in (self.d1, self.d_emu, self.ms_ribbon, tt, self.demo_ui, self.workshop_pane, self.github_pane, self.stream_pane, self.settings_pane): _dk_item.setMinimumHeight(24); _dk_item.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Ignored)
         self.dhost.resizeDocks([self.d1, self.d_emu], [250, 600], Qt.Horizontal); self.dhost.resizeDocks([self.d1, self.d3], [230, 510], Qt.Vertical)
 
         cb = QHBoxLayout()

@@ -1,6 +1,6 @@
 import os, re, subprocess
 from datetime import datetime
-from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QLineEdit, QTextEdit, QInputDialog, QMessageBox, QButtonGroup)
+from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QLineEdit, QTextBrowser, QListWidget, QSplitter, QInputDialog, QMessageBox, QButtonGroup)
 from core.milestones import load_ms
 
 class GitHubDocsManager:
@@ -60,6 +60,7 @@ class GitHubDocsManager:
         self._mode = mode
         self.reload()
 
+
     def reload(self):
         pdir = self.get_pdir()
         if not pdir or not os.path.isdir(pdir): return
@@ -68,6 +69,9 @@ class GitHubDocsManager:
         self.status_lbl.setText(f"Repo: {os.path.basename(pdir)} | Gałąź: {br} | Zmiany: {len(st)}")
         self.b_save.setEnabled(self._mode != "GIT")
         self.view.setReadOnly(self._mode == "GIT")
+        if self._mode == "WIKI":
+            self._open_wiki(pdir); return
+        self.wtoc.hide()
         if self._mode == "GIT":
             diff_txt = "\n".join(st) if st else "Brak niezatwierdzonych zmian."
             self.view.setPlainText(f"=== STATUS PLIKÓW ===\n{diff_txt}\n\n=== OSTATNIE COMMITI ===\n{self.mgr.summarize_recent_commits(pdir, 15)}")
@@ -111,7 +115,7 @@ class GitHubPane(QWidget):
     def __init__(self, get_pdir_fn, get_pname_fn, parent=None):
         super().__init__(parent)
         self.get_pdir, self.get_pname = get_pdir_fn, get_pname_fn
-        self.mgr = GitHubDocsManager(); self._mode = "GIT"
+        self.mgr = GitHubDocsManager(); self._mode = "WIKI"
         lay = QVBoxLayout(self); lay.setContentsMargins(6, 6, 6, 6); lay.setSpacing(6)
         hdr = QHBoxLayout()
         self.status_lbl = QLabel("Repo: —"); self.status_lbl.setStyleSheet("color:#38bdf8;font-weight:bold;font-size:12px;")
@@ -123,13 +127,25 @@ class GitHubPane(QWidget):
         b_push = QPushButton("Commit & Push"); b_push.clicked.connect(self.commit_and_push)
         crow.addWidget(self.commit_inp, 1); crow.addWidget(b_push); lay.addLayout(crow)
         tabs = QHBoxLayout(); self.grp = QButtonGroup(self)
-        for m in ("GIT", "README.md", "ROADMAP.md", "CHANGELOG.md"):
-            b = QPushButton(m); b.setCheckable(True); b.setChecked(m == "GIT")
+        for m in ("WIKI", "GIT", "README.md", "ROADMAP.md", "CHANGELOG.md"):
+            b = QPushButton(m); b.setCheckable(True); b.setChecked(m == "WIKI")
             b.clicked.connect(lambda _, x=m: self._switch_doc(x))
             self.grp.addButton(b); tabs.addWidget(b)
         lay.addLayout(tabs)
-        self.view = QTextEdit(); self.view.setStyleSheet("background:#060b19;color:#e2e8f0;border:1px solid #1e293b;font-family:Monospace;font-size:12px;border-radius:6px;padding:6px;")
-        lay.addWidget(self.view, 1)
+        self.wbar = QHBoxLayout(); self._hist = []
+        b_bk = QPushButton("Wstecz"); b_bk.clicked.connect(self._wiki_back)
+        b_hm = QPushButton("Start"); b_hm.clicked.connect(lambda: self._open_wiki(self.get_pdir(), "Home.md"))
+        b_rb = QPushButton("Odśwież Wiki"); b_rb.clicked.connect(self._rebuild_wiki)
+        self.wsearch = QLineEdit(); self.wsearch.setPlaceholderText("Szukaj funkcji, rejestru, pliku w Wiki...")
+        self.wsearch.textChanged.connect(self._wiki_search)
+        for w in (b_bk, b_hm, self.wsearch, b_rb): self.wbar.addWidget(w)
+        lay.addLayout(self.wbar)
+        self.wsplit = QSplitter(); self.wtoc = QListWidget(); self.wtoc.setMaximumWidth(175)
+        self.wtoc.setStyleSheet("background:#081022;color:#93c5fd;border:1px solid #1e293b;font-size:12px;")
+        self.wtoc.currentTextChanged.connect(lambda t: self._open_wiki(self.get_pdir(), t) if t else None)
+        self.view = QTextBrowser(); self.view.document().setDefaultStyleSheet("a{color:#38bdf8;text-decoration:underline;font-weight:bold}table{border-collapse:collapse}th,td{border:1px solid #1e293b;padding:4px}"); self.view.setStyleSheet("background:#060b19;color:#e2e8f0;border:1px solid #1e293b;font-size:13px;padding:8px;")
+        self.wsplit.addWidget(self.wtoc); self.wsplit.addWidget(self.view); self.wsplit.setSizes([155, 520])
+        lay.addWidget(self.wsplit, 1)
         act = QHBoxLayout()
         self.b_save = QPushButton("Zapisz Plik + Push"); self.b_save.clicked.connect(self.save_doc)
         b_cl = QPushButton("Nowy CHANGELOG (PL+EN)"); b_cl.clicked.connect(self.gen_changelog)
@@ -138,6 +154,19 @@ class GitHubPane(QWidget):
     def _switch_doc(self, mode):
         self._mode = mode; self.reload()
 
+
+    def _open_wiki(self, pdir, page="Home.md"):
+        from core.wiki_engine import build_project_wiki
+        wdir = os.path.join(pdir, "docs", "wiki")
+        if not os.path.isfile(os.path.join(wdir, "Home.md")): build_project_wiki(pdir)
+        fp = os.path.join(wdir, page)
+        self.view.setSearchPaths([wdir])
+        self.view.setOpenLinks(False)
+        try: self.view.anchorClicked.disconnect()
+        except Exception: pass
+        self.view.anchorClicked.connect(lambda u: self._open_wiki(pdir, ((u.toString() if u.scheme() == "code" else u.toString().split("/")[-1]) if u.scheme() == "code" else (u.fileName() or u.toString()))))
+        self.view.setMarkdown(open(fp, encoding="utf-8", errors="ignore").read() if os.path.isfile(fp) else "# Brak Wiki")
+
     def reload(self):
         pdir = self.get_pdir()
         if not pdir or not os.path.isdir(pdir): return
@@ -145,6 +174,8 @@ class GitHubPane(QWidget):
         st = subprocess.run(["git", "status", "-s"], cwd=pdir, capture_output=True, text=True).stdout.splitlines()
         self.status_lbl.setText(f"Repo: {os.path.basename(pdir)} | Gałąź: {br} | Zmiany: {len(st)}")
         self.b_save.setEnabled(self._mode != "GIT"); self.view.setReadOnly(self._mode == "GIT")
+        if self._mode == "WIKI":
+            self._open_wiki(pdir); return
         if self._mode == "GIT":
             diff_txt = "\n".join(st) if st else "Brak niezatwierdzonych zmian."
             self.view.setPlainText(f"=== STATUS PLIKÓW ===\n{diff_txt}\n\n=== OSTATNIE COMMITI ===\n{self.mgr.summarize_recent_commits(pdir, 15)}")
@@ -180,3 +211,38 @@ class GitHubPane(QWidget):
         if not pdir: return
         _, msg = self.mgr.sync_readme_roadmap(pdir, self.get_pname())
         self.reload(); QMessageBox.information(self, "README & ROADMAP", msg)
+    def _open_wiki(self, pdir, page="Home.md", push_h=True):
+        if not pdir: return
+        self.wtoc.show()
+        from core.wiki_engine import build_project_wiki
+        wdir = os.path.join(pdir, "docs", "wiki")
+        if not os.path.isfile(os.path.join(wdir, "Home.md")): build_project_wiki(pdir)
+        self.wtoc.blockSignals(True); self.wtoc.clear()
+        self.wtoc.addItems(sorted(f for f in os.listdir(wdir) if f.endswith(".md")))
+        self.wtoc.blockSignals(False)
+        if page.startswith("code://"):
+            rel, ln = page[7:].rsplit(":", 1); ln = int(ln)
+            ls = open(os.path.join(pdir, rel), encoding="utf-8", errors="ignore").splitlines()
+            snip = chr(10).join(f"{i+1}: {ls[i]}" for i in range(max(0, ln-12), min(len(ls), ln+20)))
+            self.view.setMarkdown(f"[← Powrót do artykułu]({self._hist[-1] if self._hist else chr(72)+chr(111)+chr(109)+chr(101)+chr(46)+chr(109)+chr(100)})\n\n### `{rel}` (linia {ln})\n\n```asm\n" + snip + "\n```"); return
+        if push_h and (not self._hist or self._hist[-1] != page): self._hist.append(page)
+        fp = os.path.join(wdir, page)
+        self.view.setSearchPaths([wdir]); self.view.setOpenLinks(False); self.view.setOpenExternalLinks(False)
+        from PySide6.QtCore import Qt as _Qt
+        self.view.setTextInteractionFlags(_Qt.TextBrowserInteraction)
+        try: self.view.anchorClicked.disconnect()
+        except Exception: pass
+        self.view.anchorClicked.connect(lambda u: self.view.scrollToAnchor(u.toString()[1:]) if u.toString().startswith("#") else self._open_wiki(pdir, u.toString()))
+        self.view.setMarkdown(open(fp, encoding="utf-8", errors="ignore").read() if os.path.isfile(fp) else "# Brak Wiki")
+    def _wiki_back(self):
+        if len(self._hist) > 1: self._hist.pop(); self._open_wiki(self.get_pdir(), self._hist[-1], False)
+    def _rebuild_wiki(self):
+        from core.wiki_engine import build_project_wiki
+        p = self.get_pdir()
+        if p: build_project_wiki(p); self._open_wiki(p, "Home.md")
+    def _wiki_search(self, q):
+        from core.wiki_engine import search_wiki
+        p = self.get_pdir()
+        if p and len(q.strip()) >= 2: self.wtoc.show(); self.view.setMarkdown(search_wiki(p, q))
+        elif p: self._open_wiki(p, "Home.md", False)
+
