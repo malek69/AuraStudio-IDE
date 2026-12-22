@@ -118,6 +118,7 @@ class AuraStudioIDE(QMainWindow):
         ray.addWidget(self.dhost, 1)
         for _dk_item in (self.d1, self.d_emu, self.ms_ribbon, tt, self.demo_ui, self.workshop_pane, self.github_pane, self.stream_pane, self.settings_pane): _dk_item.setMinimumHeight(24); _dk_item.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Ignored)
         self.dhost.resizeDocks([self.d1, self.d_emu], [250, 600], Qt.Horizontal); self.dhost.resizeDocks([self.d1, self.d3], [230, 510], Qt.Vertical)
+        self.ws.load_preset("_auto")
 
         cb = QHBoxLayout()
         for l, f in [("Wklej do Konsoli", self.console.paste_and_run), ("Wklej wynik do Czatu", self.console.push_output_to_chat), ("Zastosuj z Czatu", self.bridge.pull_from_chat), ("Cofnij (Git)", self.undo_last)]: b=QPushButton(l); b.clicked.connect(f); cb.addWidget(b)
@@ -265,7 +266,7 @@ class AuraStudioIDE(QMainWindow):
         m = self.cfg.data.get("layout_mode", "2 Panele")
         self.cfg.data[f"sizes_{m}"] = self.splitter.sizes()
         self.cfg.data["dock_state"] = bytes(self.dhost.saveState()).hex(); self.cfg.save()
-        self._cleanup_processes(); self.console.cleanup()
+        self.ws.save_preset("_auto"); self._cleanup_processes(); self.console.cleanup()
         self.chat_pane.cleanup()
         super().closeEvent(e)
 
