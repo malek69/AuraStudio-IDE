@@ -17,7 +17,7 @@ class EmuMatrixPane(QWidget):
     def __init__(self, get_pdir_fn, run_cmd_fn, parent=None):
         super().__init__(parent)
         self.get_pdir, self.run_cmd = get_pdir_fn, run_cmd_fn
-        lay = QVBoxLayout(self); lay.setContentsMargins(6, 6, 6, 6); lay.setSpacing(6)
+        lay = QVBoxLayout(self); lay.setContentsMargins(4, 2, 4, 2); lay.setSpacing(3)
         _pkg_row = QHBoxLayout()
         _pkg_lbl = QLabel("Wybierz paczke (releases/):")
         _pkg_lbl.setStyleSheet("color:#9aa4b2;font-weight:bold;")
@@ -31,7 +31,7 @@ class EmuMatrixPane(QWidget):
         cards = QHBoxLayout(); cards.setSpacing(6); self.badges = {}
         for k, t in [("art", "PACZKA"), ("mem", "EXPMEM <=7.5M"), ("slave", ".SLAVE HUNK"), ("whd", "WHDBOOT")]:
             l = QLabel(f"{t}\n—"); l.setAlignment(Qt.AlignCenter)
-            l.setStyleSheet("background:#0f172a;color:#94a3b8;border:1px solid #1e293b;border-radius:6px;padding:5px;font-weight:bold;font-size:11px;")
+            l.setStyleSheet("background:#0f172a;color:#94a3b8;border:1px solid #1e293b;border-radius:6px;padding:2px 4px;font-weight:bold;font-size:10px;")
             self.badges[k] = l; cards.addWidget(l, 1)
         lay.addLayout(_pkg_row)
         lay.addLayout(cards)
@@ -60,7 +60,7 @@ class EmuMatrixPane(QWidget):
         b1 = QPushButton("Audyt THEA1200"); b1.clicked.connect(self.run_arch_audit)
         b2 = QPushButton("Uruchom Test"); b2.clicked.connect(self.launch_selected_test)
         r3.addWidget(self.extra_inp, 1); r3.addWidget(b0); r3.addWidget(b1); r3.addWidget(b2); lay.addLayout(r3)
-        self.info_box = QTextEdit(); self.info_box.setReadOnly(True); self.info_box.setMinimumHeight(24); self.info_box.setMaximumHeight(85)
+        self.info_box = QTextEdit(); self.info_box.setReadOnly(True); self.info_box.setMinimumHeight(24); self.info_box.setMaximumHeight(48)
         self.info_box.setStyleSheet("background:#060b19;color:#cbd5e1;border:1px solid #1e293b;font-family:Monospace;font-size:12px;padding:8px;border-radius:6px;")
         lay.addWidget(self.info_box, 1); self._on_prof(self.prof_box.currentText())
 
@@ -115,7 +115,7 @@ class EmuMatrixPane(QWidget):
     def _set_badge(self, key, title, val, st="ok"):
         cols = {"ok": ("#052e16", "#4ade80", "#166534"), "warn": ("#422006", "#facc15", "#854d0e"), "err": ("#450a0a", "#f87171", "#991b1b"), "idle": ("#0f172a", "#94a3b8", "#1e293b")}
         bg, fg, bd = cols.get(st, cols["idle"]); self.badges[key].setText(f"{title}\n{val}")
-        self.badges[key].setStyleSheet(f"background:{bg};color:{fg};border:1px solid {bd};border-radius:6px;padding:5px;font-weight:bold;font-size:11px;")
+        self.badges[key].setStyleSheet(f"background:{bg};color:{fg};border:1px solid {bd};border-radius:6px;padding:2px 4px;font-weight:bold;font-size:10px;")
 
     def _find_artifact(self, pdir, want_lha=True):
         if not pdir or not os.path.isdir(pdir): return None
