@@ -60,7 +60,7 @@ class EmuMatrixPane(QWidget):
         b1 = QPushButton("Audyt THEA1200"); b1.clicked.connect(self.run_arch_audit)
         b2 = QPushButton("Uruchom Test"); b2.clicked.connect(self.launch_selected_test)
         r3.addWidget(self.extra_inp, 1); r3.addWidget(b0); r3.addWidget(b1); r3.addWidget(b2); lay.addLayout(r3)
-        self.info_box = QTextEdit(); self.info_box.setReadOnly(True)
+        self.info_box = QTextEdit(); self.info_box.setReadOnly(True); self.info_box.setMinimumHeight(24); self.info_box.setMaximumHeight(85)
         self.info_box.setStyleSheet("background:#060b19;color:#cbd5e1;border:1px solid #1e293b;font-family:Monospace;font-size:12px;padding:8px;border-radius:6px;")
         lay.addWidget(self.info_box, 1); self._on_prof(self.prof_box.currentText())
 
@@ -246,7 +246,7 @@ class EmuMatrixPane(QWidget):
             c = self._cfg("cmd_amiberry", "amiberry" if shutil.which("amiberry") else f"flatpak run {fs} com.blitterstudio.amiberry")
             gs = "-G" if self.chk_fs.isChecked() else ""
             fmb = max(0, int(fast) // 1024) if str(fast).isdigit() else 8
-            jit_s = "-s cachesize=8192 -s compfpu=true" if self.chk_jit.isChecked() else "-s cachesize=0"
+            jit_s = "-s cachesize=8192 -s compfpu=true -s cpu_cycle_exact=false -s cpu_compatible=false -s comp_trustbyte=indirect" if self.chk_jit.isChecked() else "-s cachesize=0"
             fpu_s = "-s fpu_model=68040" if cpu in ("68040", "68060") else "-s fpu_model=none"
             clean_ex = extra.replace("--autoload {art}", "").replace("{art}", "").strip()
             self.run_cmd(f"{c} --autoload {q} -s chipset=aga -s chipmem_size=4 -s z3mem_size=16 -s cpu_model={cpu} {fpu_s} {jit_s} {clean_ex} {gs} --log 2>&1 | grep --line-buffered -E 'RES ->|PAL mode|AUD0|WHD|Abort|Exception|Kickstart|Boot|PC='".strip())

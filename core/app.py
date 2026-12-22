@@ -1,13 +1,16 @@
+import os
+os.environ.setdefault("QTWEBENGINE_CHROMIUM_FLAGS", "--disable-gpu-compositing --disable-gpu-rasterization --enable-smooth-scrolling --js-flags=--max-old-space-size=1024")
 import sys, os, signal, subprocess
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QSplitter, QWidget, QVBoxLayout,
-    QHBoxLayout, QPushButton, QComboBox, QTabWidget, QScrollArea, QTextEdit,
+    QHBoxLayout, QPushButton, QComboBox, QTabWidget, QScrollArea, QSizePolicy, QTextEdit,
     QLabel, QMessageBox, QListWidget, QInputDialog, QDockWidget
 )
 from PySide6.QtCore import Qt
 from tools.project_registry import ProjectRegistry
 from tools.engine_tracker import EngineDriftTracker
 from core.patcher import TimeMachinePatcher
+from core.dock_workspace import DockWorkspaceManager
 from core.config import StudioConfig
 from core.i18n import tr
 from modules.settings_pane import SettingsPane
@@ -75,7 +78,7 @@ class AuraStudioIDE(QMainWindow):
         self.mode_box = QComboBox(); self.mode_box.addItems(["2 Panele", "3 Panele", "Stream Twitch/YT"])
         self.mode_box.setCurrentText(self.cfg.data.get("layout_mode", "3 Panele"))
         self.mode_box.currentTextChanged.connect(self.apply_layout_mode)
-        self.lbl_v = QLabel(tr(self.cfg, "view")); top.addWidget(self.lbl_v); top.addWidget(self.mode_box)
+        self.lbl_v = QLabel(tr(self.cfg, "view")); top.addWidget(self.lbl_v); top.addWidget(self.mode_box); b_ws = QPushButton("Okna / Układ"); b_ws.clicked.connect(lambda: self.ws.open_configurator()); top.addWidget(b_ws)
         ray.addLayout(top)
 
         emu_bar = QHBoxLayout(); self.emu_label = QLabel(); emu_bar.addWidget(self.emu_label, 1)
@@ -87,7 +90,7 @@ class AuraStudioIDE(QMainWindow):
         tt = QWidget(); tl = QVBoxLayout(tt)
         self.console = InteractiveConsolePane(lambda: self.current_pdir or self.ide_dir, self.chat_pane.paste_text_into_chat, self)
         self.emu_matrix = EmuMatrixPane(lambda: self.current_pdir or self.ide_dir, self.console.send_command, self); self.emu_matrix.prof_box.currentTextChanged.connect(self._sync_emu_banner); self.top_emu_box.currentTextChanged.connect(self.emu_matrix.prof_box.setCurrentText); self.emu_matrix.prof_box.currentTextChanged.connect(self.top_emu_box.setCurrentText)
-        _emu_sc = QScrollArea(); _emu_sc.setWidgetResizable(True); _emu_sc.setFrameShape(QScrollArea.Shape.NoFrame); _emu_sc.setWidget(self.emu_matrix); _emu_sc.setMinimumHeight(40)
+        _emu_sc = QScrollArea(); _emu_sc.setWidgetResizable(True); _emu_sc.setFrameShape(QScrollArea.Shape.NoFrame); _emu_sc.setWidget(self.emu_matrix); _emu_sc.setMinimumHeight(24); _emu_sc.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Ignored)
         tl.setContentsMargins(2, 2, 2, 2); tl.addWidget(_emu_sc, 1); self.tabs.addTab(tt, "Testy Emu")
         self.demo_ui = DemoDirectorWidget()
         self.tabs.addTab(self.demo_ui, "Sceny")
@@ -104,11 +107,15 @@ class AuraStudioIDE(QMainWindow):
         self.ms_ribbon.on_sync = self.stream_pane._load_milestones
         self.tabs.addTab(self.stream_pane, "Prompty")
         self.tabs.addTab(self.settings_pane, "Config")
-        self.tabs.setCurrentIndex(int(self.cfg.data.get("last_tab", 0)))
-        self.tabs.currentChanged.connect(lambda i: (self.cfg.data.update({"last_tab": i}), self.cfg.save()))
-        self.ms_ribbon.setMinimumHeight(40); self.tabs.setMinimumHeight(40); self.console.setMinimumHeight(80)
-        def _dk(t, w, a): d = QDockWidget(t, self.dhost); d.setObjectName(t); w.setMinimumHeight(40); d.setWidget(w); d.setMinimumHeight(40); d.setFeatures(QDockWidget.DockWidgetMovable|QDockWidget.DockWidgetFloatable); self.dhost.addDockWidget(a, d); return d
-        self.d1 = _dk(tr(self.cfg,"docks")[0], self.ms_ribbon, Qt.TopDockWidgetArea); self.d2 = _dk(tr(self.cfg,"docks")[1], self.tabs, Qt.TopDockWidgetArea); self.dhost.splitDockWidget(self.d1, self.d2, Qt.Horizontal); self.d3 = _dk(tr(self.cfg,"docks")[2], self.console, Qt.BottomDockWidgetArea); ray.addWidget(self.dhost, 1); self.dhost.resizeDocks([self.d1, self.d2], [290, 560], Qt.Horizontal); self.dhost.resizeDocks([self.d1, self.d3], [320, 420], Qt.Vertical)
+        self.ws = DockWorkspaceManager(self.dhost, self.cfg)
+        self.d1 = self.ws.register("milestones", tr(self.cfg,"docks")[0], self.ms_ribbon, Qt.TopDockWidgetArea)
+        self.d_emu = self.ws.register("emu", "Testy Emu", tt, Qt.TopDockWidgetArea)
+        for k, t, w in [("sceny","Sceny",self.demo_ui),("warsztat","Warsztat",self.workshop_pane),("github","GitHub & Wiki",self.github_pane),("prompty","Prompty",self.stream_pane),("config","Config",self.settings_pane)]:
+            self.dhost.tabifyDockWidget(self.d_emu, self.ws.register(k, t, w, Qt.TopDockWidgetArea))
+        self.d_emu.raise_()
+        self.d3 = self.ws.register("console", tr(self.cfg,"docks")[2], self.console, Qt.BottomDockWidgetArea)
+        self.dhost.splitDockWidget(self.d1, self.d_emu, Qt.Horizontal)
+        ray.addWidget(self.dhost, 1); self.dhost.resizeDocks([self.d1, self.d_emu], [270, 580], Qt.Horizontal); self.dhost.resizeDocks([self.d1, self.d3], [340, 400], Qt.Vertical)
 
         cb = QHBoxLayout()
         for l, f in [("Wklej do Konsoli", self.console.paste_and_run), ("Wklej wynik do Czatu", self.console.push_output_to_chat), ("Zastosuj z Czatu", self.bridge.pull_from_chat), ("Cofnij (Git)", self.undo_last)]: b=QPushButton(l); b.clicked.connect(f); cb.addWidget(b)
@@ -116,7 +123,7 @@ class AuraStudioIDE(QMainWindow):
         for l, f in [("Uruchom App Amiga", self.emu_matrix.launch_selected_test), ("Uruchom Build", self.run_build), ("THEA1200 USB", self.deploy_usb)]: b=QPushButton(l); b.clicked.connect(f); pb.addWidget(b)
         ray.addLayout(pb)
 
-        self.mid_pane = right; self.right_dock = QWidget(); self.rd_lay = QVBoxLayout(self.right_dock); self.rd_lay.setContentsMargins(6,6,6,6)
+        self.mid_pane = right; self.right_dock = QWidget(); self.rd_lay = QVBoxLayout(self.right_dock); self.rd_lay.setContentsMargins(6,6,6,6); self.rd_host = QMainWindow(); self.rd_host.setWindowFlags(Qt.Widget); self.rd_lay.addWidget(self.rd_host, 1)
         splitter.addWidget(right); splitter.addWidget(self.right_dock)
         self.term_tab_lay = tl
         self.setCentralWidget(splitter)
@@ -288,8 +295,9 @@ class AuraStudioIDE(QMainWindow):
         self.console.anon_mode = False
         self.web.setZoomFactor(1.25)
         self.chat_pane.url_edit.setEchoMode(self.chat_pane.url_edit.EchoMode.Normal)
+        self.dhost.tabifyDockWidget(self.d_emu, self.ws.docks["github"]); self.dhost.tabifyDockWidget(self.d_emu, self.ws.docks["prompty"])
         if mode == "3 Panele":
-            pass
+            self.rd_host.addDockWidget(Qt.TopDockWidgetArea, self.ws.docks["github"]); self.ws.docks["github"].show()
             self.right_dock.show()
             self.splitter.setSizes(self.cfg.data.get("sizes_3 Panele", [580, 560, 540]))
         elif mode == "Stream Twitch/YT":
@@ -297,7 +305,7 @@ class AuraStudioIDE(QMainWindow):
             self.console.anon_mode = True
             self.chat_pane.url_edit.setEchoMode(self.chat_pane.url_edit.EchoMode.Password)
             self.web.setZoomFactor(1.35)
-            pass
+            self.rd_host.addDockWidget(Qt.TopDockWidgetArea, self.ws.docks["prompty"]); self.ws.docks["prompty"].show()
             self.right_dock.show()
             self.resize(1600, 900)
             self.splitter.setSizes(self.cfg.data.get("sizes_Stream Twitch/YT", [540, 520, 540]))
