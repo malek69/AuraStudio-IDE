@@ -31,11 +31,11 @@ class EmuMatrixPane(QWidget):
         r_hw = QHBoxLayout(); r_hw.setSpacing(3)
         self.emu_btns, self.cpu_btns = {}, {}
         for eid, elbl in [("amiberry", "Amiberry"), ("fsuae", "FS-UAE"), ("retroarch", "RetroArch"), ("custom", "Własny")]:
-            b = QPushButton(elbl); b.setCheckable(True); b.setStyleSheet("padding:3px 6px;font-size:11px;")
+            b = QPushButton(elbl); b.setCheckable(True); b.setStyleSheet("QPushButton{padding:3px 6px;font-size:11px;background:#0f172a;color:#94a3b8;border:1px solid #1e293b;border-radius:4px;} QPushButton:checked{background:#1d4ed8;color:#ffffff;border:1px solid #60a5fa;font-weight:bold;}")
             b.clicked.connect(lambda _, x=eid: self._pick_emu(x)); self.emu_btns[eid] = b; r_hw.addWidget(b)
         r_hw.addSpacing(6)
         for cid in ["68020", "68030", "68040", "68060"]:
-            b = QPushButton(cid); b.setCheckable(True); b.setStyleSheet("padding:3px 5px;font-size:11px;")
+            b = QPushButton(cid); b.setCheckable(True); b.setStyleSheet("QPushButton{padding:3px 6px;font-size:11px;background:#0f172a;color:#94a3b8;border:1px solid #1e293b;border-radius:4px;} QPushButton:checked{background:#1d4ed8;color:#ffffff;border:1px solid #60a5fa;font-weight:bold;}")
             b.clicked.connect(lambda _, x=cid: self._pick_cpu(x)); self.cpu_btns[cid] = b; r_hw.addWidget(b)
         r_hw.addStretch(1); lay.addLayout(r_hw)
 
