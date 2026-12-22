@@ -14,8 +14,8 @@ class CustomChatPane(QWidget):
         self.url_edit = QLineEdit(self._load_url(prefer_last=True))
         self.url_edit.returnPressed.connect(lambda: self.web.setUrl(QUrl(self.url_edit.text().strip())))
         btns = [("↻", "Odśwież czat", lambda: self.web.reload()),
-                ("⌂", "Nowy czat (Start)", lambda: self.web.setUrl(QUrl(self._load_url(prefer_last=False)))),
-                ("↩", "Ostatni zapisany czat", self.resume_last_chat)]
+                ("⌂", "Nowy czat (Start)", self.start_new_chat),
+                ("↩", "Ostatni zapisany czat", self.resume_last_chat), ("⚡", "Przyspiesz czat (ukryj stare wiadomości)", lambda: self.page.runJavaScript("document.querySelectorAll('[data-message-id], message-content, .conversation-turn').forEach((e,i,a)=>{if(i<a.length-8)e.style.display='none'})"))]
         bar.addWidget(self.url_edit, 1)
         for lbl, tip, fn in btns:
             b = QPushButton(lbl); b.setToolTip(tip); b.setFixedWidth(36); b.setStyleSheet("padding:2px 4px;font-size:14px;font-weight:bold;"); b.clicked.connect(fn); bar.addWidget(b)
@@ -28,7 +28,7 @@ class CustomChatPane(QWidget):
         self.page = QWebEnginePage(self.prof, self.web)
         self.web.setPage(self.page)
         st = self.web.settings()
-        for a in (QWebEngineSettings.JavascriptCanAccessClipboard, QWebEngineSettings.JavascriptCanPaste, QWebEngineSettings.FocusOnNavigationEnabled, QWebEngineSettings.Accelerated2dCanvasEnabled):
+        for a in (QWebEngineSettings.JavascriptCanAccessClipboard, QWebEngineSettings.JavascriptCanPaste, QWebEngineSettings.FocusOnNavigationEnabled, QWebEngineSettings.LocalStorageEnabled):
             st.setAttribute(a, True)
         st.setAttribute(QWebEngineSettings.WebGLEnabled, False)
         self.page.featurePermissionRequested.connect(lambda u, f: self.page.setFeaturePermission(u, f, QWebEnginePage.PermissionPolicy.PermissionGrantedByUser))
@@ -107,6 +107,15 @@ class CustomChatPane(QWidget):
     def _write_cfg(self, data):
         os.makedirs(os.path.dirname(self.cfg_path), exist_ok=True)
         with open(self.cfg_path, "w", encoding="utf-8") as fp: json.dump(data, fp, indent=2)
+
+    def start_new_chat(self):
+        base = "https://google.com"
+        data = self._read_cfg()
+        data["url"] = base
+        data["last_url"] = base
+        self._write_cfg(data)
+        self.url_edit.setText(base)
+        self.web.setUrl(QUrl(base))
 
     def _load_url(self, prefer_last=True):
         data = self._read_cfg()
