@@ -45,7 +45,7 @@ class AuraStudioIDE(QMainWindow):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "theme.qss"), "r", encoding="utf-8") as fp:
             self._base_qss = fp.read()
 
-        self.setWindowTitle("AuraStudio-IDE v0.6 - THEA1200 & Amiga ADA")
+        self.setWindowTitle("AuraStudio-IDE v0.7 - THEA1200 & Amiga ADA")
         self.resize(1680, 980)
 
         self.splitter = QSplitter(Qt.Horizontal)
@@ -78,12 +78,12 @@ class AuraStudioIDE(QMainWindow):
         self.mode_box = QComboBox(); self.mode_box.addItems(["2 Panele", "3 Panele", "Stream Twitch/YT"])
         self.mode_box.setCurrentText(self.cfg.data.get("layout_mode", "3 Panele"))
         self.mode_box.currentTextChanged.connect(self.apply_layout_mode)
-        self.lbl_v = QLabel(tr(self.cfg, "view")); top.addWidget(self.lbl_v); top.addWidget(self.mode_box); b_ws = QPushButton("Okna / Układ"); b_ws.clicked.connect(lambda: self.ws.open_configurator()); top.addWidget(b_ws)
+        self.lbl_v = QLabel(tr(self.cfg, "view")); top.addWidget(self.lbl_v); top.addWidget(self.mode_box); b_ws = QPushButton("Okna / Układ"); b_ws.clicked.connect(lambda: self.ws.open_configurator()); top.addWidget(b_ws); b_rl = QPushButton("↻ Moduły"); b_rl.clicked.connect(lambda: (self.prof.clearHttpCache() if hasattr(self,"prof") else None, self.on_project_changed(self.project_box.currentText()))); top.addWidget(b_rl)
         ray.addLayout(top)
 
         emu_bar = QHBoxLayout(); self.emu_label = QLabel(); emu_bar.addWidget(self.emu_label, 1)
         ray.addLayout(emu_bar)
-        self._telem_timer = QTimer(self); self._telem_timer.timeout.connect(self._sync_emu_banner); self._telem_timer.start(250)
+        self._telem_timer = QTimer(self); self._telem_timer.timeout.connect(self._sync_emu_banner); self._telem_timer.start(1000)
         self.ms_ribbon = MilestoneRibbon(lambda: self.current_pdir or self.ide_dir, self.overlay)
 
         self.dhost = QMainWindow(); self.dhost.setWindowFlags(Qt.Widget); self.dhost.setDockNestingEnabled(True); self.tabs = QTabWidget()
@@ -121,7 +121,7 @@ class AuraStudioIDE(QMainWindow):
         self.ws.load_preset("_auto")
 
         cb = QHBoxLayout()
-        for l, f in [("Wklej do Konsoli", self.console.paste_and_run), ("Wklej wynik do Czatu", self.console.push_output_to_chat), ("Zastosuj z Czatu", self.bridge.pull_from_chat), ("Cofnij (Git)", self.undo_last)]: b=QPushButton(l); b.clicked.connect(f); cb.addWidget(b)
+        for l, f in [("Wklej do Konsoli", self.console.paste_and_run), ("Wklej wynik do Czatu", self.console.push_output_to_chat), ("Cofnij (Git)", self.undo_last)]: b=QPushButton(l); b.clicked.connect(f); cb.addWidget(b)
         llay.addLayout(cb); pb = QHBoxLayout()
         for l, f in [("Uruchom App Amiga", self.emu_matrix.launch_selected_test), ("Uruchom Build", self.run_build), ("THEA1200 USB", self.deploy_usb)]: b=QPushButton(l); b.clicked.connect(f); pb.addWidget(b)
         ray.addLayout(pb)

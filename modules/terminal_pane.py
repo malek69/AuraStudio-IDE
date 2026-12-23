@@ -22,9 +22,9 @@ class InteractiveConsolePane(QWidget):
         self.output = QPlainTextEdit()
         self.output.setReadOnly(True)
         self.output.setFont(QFont("Monospace", 10))
-        if hasattr(self.output, "setMaximumBlockCount"): self.output.setMaximumBlockCount(4000)
+        if hasattr(self.output, "setMaximumBlockCount"): self.output.setMaximumBlockCount(800)
         self.output.setStyleSheet("background: #060b19; color: #e2e8f0; border: 1px solid #1e29b1;padding: 6px;")
-        if hasattr(self.output, "setMaximumBlockCount"): self.output.setMaximumBlockCount(4000)
+        if hasattr(self.output, "setMaximumBlockCount"): self.output.setMaximumBlockCount(800)
         lay.addWidget(self.output, 1)
         ib = QHBoxLayout()
         self.cmd_input = QLineEdit()
@@ -42,11 +42,10 @@ class InteractiveConsolePane(QWidget):
         self.proc.readyReadStandardOutput.connect(self._on_stdout)
         self.proc.finished.connect(self._on_finished)
         self._was_busy = False
-        self._poll_timer = QTimer(self); self._poll_timer.timeout.connect(self._poll_busy); self._poll_timer.start(350)
+        self._poll_timer = QTimer(self); self._poll_timer.timeout.connect(self._poll_busy); self._poll_timer.start(1200)
         self._was_busy = False
-        self._poll_timer = QTimer(self); self._poll_timer.timeout.connect(self._poll_busy); self._poll_timer.start(350)
+        self._poll_timer = QTimer(self); self._poll_timer.timeout.connect(self._poll_busy); self._poll_timer.start(1200)
         self._start_shell()
-        self._append_text(f"{self.cwd} $ ")
         self._append_text(f"{self.cwd} $ ")
     def _poll_busy(self):
         busy = False
@@ -109,22 +108,20 @@ class InteractiveConsolePane(QWidget):
     def _on_finished(self):
         if self._closing: return
         self._append_text("\n[Powłoka zakończona - restart...]\n"); self._was_busy = False
-        self._poll_timer = QTimer(self); self._poll_timer.timeout.connect(self._poll_busy); self._poll_timer.start(350)
+        self._poll_timer = QTimer(self); self._poll_timer.timeout.connect(self._poll_busy); self._poll_timer.start(1200)
         self._was_busy = False
-        self._poll_timer = QTimer(self); self._poll_timer.timeout.connect(self._poll_busy); self._poll_timer.start(350)
+        self._poll_timer = QTimer(self); self._poll_timer.timeout.connect(self._poll_busy); self._poll_timer.start(1200)
         self._start_shell()
-        self._append_text(f"{self.cwd} $ ")
         self._append_text(f"{self.cwd} $ ")
 
     def send_command(self, cmd):
         cmd = (cmd or "").strip("\r\n")
         if not cmd: return
         if self.proc.state() != QProcess.Running: self._was_busy = False
-        self._poll_timer = QTimer(self); self._poll_timer.timeout.connect(self._poll_busy); self._poll_timer.start(350)
+        self._poll_timer = QTimer(self); self._poll_timer.timeout.connect(self._poll_busy); self._poll_timer.start(1200)
         self._was_busy = False
-        self._poll_timer = QTimer(self); self._poll_timer.timeout.connect(self._poll_busy); self._poll_timer.start(350)
+        self._poll_timer = QTimer(self); self._poll_timer.timeout.connect(self._poll_busy); self._poll_timer.start(1200)
         self._start_shell()
-        self._append_text(f"{self.cwd} $ ")
         self._append_text(f"{self.cwd} $ ")
         self._append_text(f"\n$ {cmd}\n"); self.proc.write((cmd + "\n").encode("utf-8"))
 
@@ -142,7 +139,7 @@ class InteractiveConsolePane(QWidget):
 
     def copy_output(self):
         cur = self.output.textCursor()
-        t = cur.selectedText().replace("\u2029", "\n") if cur.hasSelection() else "\n".join(self.output.toPlainText().splitlines()[-40:])
+        t = cur.selectedText().replace("\u2029", "\n") if cur.hasSelection() else "\n".join([l for l in self.output.toPlainText().split("\n$ ")[-1].splitlines()[1:] if l.strip()][-25:])
         QApplication.clipboard().setText(t)
 
     def push_output_to_chat(self):

@@ -1,7 +1,7 @@
 1. **Zasady odpowiedzi i zapisu plików:**
    - Odpowiadaj po polsku, zwięźle i konkretnie, wyłącznie na bazie potwierdzonych faktów z oficjalnej dokumentacji WHDLoad (`whdload.i`) oraz Amiga HRM. Zakaz zgadywania — każdą strukturę sprawdzaj bezpośrednio w `whdload.i`.
    - Każdy blok kodu do wklejenia w konsolę **MUSI** mieć poniżej **1.5 KB**.
-   - Pliki ze znakami specjalnymi (`$`, tabulatory, asembler 68k, skrypty `.py`) zapisuj wyłącznie przez przycisk **`Wklej do Konsoli`** (nigdy przez `Zastosuj z Czatu`, który psuje znaki `$` przez parser LaTeX).
+   - Pliki ze znakami specjalnymi (`$`, tabulatory, asembler 68k, skrypty `.py`) zapisuj wyłącznie przez przycisk **`Wklej do Konsoli`**.
 
 2. **Oficjalny Standard WHDLoad (`whdload.i`):**
    - Nagłówek `.slave` definiuj **wyłącznie** przez oficjalne makro `SLAVE_HEADER` z `whdload.i`.

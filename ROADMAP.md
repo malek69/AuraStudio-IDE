@@ -3,7 +3,7 @@
 ## Faza 1: Rdzeń IDE, Mostek AI i Wydajność UI (UKOŃCZONE)
 - [x] **Dwupanelowy i trzypanelowy układ PySide6 (`core/app.py`):** wbudowana przeglądarka AI (`QWebEngineView`) + terminal `/bin/bash` + narzędzia.
 - [x] **Bezlagowa komunikacja Czat <-> Konsola (`modules/web_pane.py`):** `MemoryHttpCache` + natychmiastowe wstrzykiwanie wyników z konsoli przez `execCommand(insertText)` bez blokowania schowka Wayland/X11.
-- [x] **Bezpieczne łatanie plików (`core/web_bridge.py` + `core/patcher.py`):** obsługa bloków `<<<AURA_FILE>>>` z automatycznym backupem oraz jednoliniowym `save` Base64.
+- [x] **Modułowy Hot-Reload i optymalizacja czatu (`core/app.py` + `modules/web_pane.py`):** przeładowywanie modułów i odświeżanie projektu bez restartu IDE (`↻ Moduły`) oraz czyszczenie starych węzłów DOM i cache HTTP w przeglądarce (`⚡`).
 
 ## Faza 2: Audyt Architektury THEA1200 v1.0.5 i Testy Emulatorów (UKOŃCZONE)
 - [x] **Parser bloków Amiga HUNK (`modules/emu_matrix.py`):** weryfikacja braku `HUNK_RELOC32` i uprzywilejowanego `movec` w `.slave` oraz limitu **`7.5 MB` (`$00780000`) ExpMem**.

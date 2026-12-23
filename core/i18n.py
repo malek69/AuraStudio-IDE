@@ -2,7 +2,7 @@ STRINGS = {
     "pl": {
         "proj": "Projekt:", "view": "Widok:",
         "tabs": ["Testy Emu", "Sceny", "Warsztat", "GitHub", "Prompty", "Config"],
-        "chat_btns": ["Wklej do Konsoli", "Wklej wynik do Czatu", "Zastosuj z Czatu", "Cofnij (Git)"],
+        "chat_btns": ["Wklej do Konsoli", "Wklej wynik do Czatu", "Cofnij (Git)"],
         "proj_btns": ["Uruchom App Amiga", "Uruchom Build", "THEA1200 USB", "Import .sh"],
         "docks": ["Kamienie Milowe", "Narzędzia", "Konsola"],
     },
