@@ -78,7 +78,7 @@ class AuraStudioIDE(QMainWindow):
         self.mode_box = QComboBox(); self.mode_box.addItems(["2 Panele", "3 Panele", "Stream Twitch/YT"])
         self.mode_box.setCurrentText(self.cfg.data.get("layout_mode", "3 Panele"))
         self.mode_box.currentTextChanged.connect(self.apply_layout_mode)
-        self.lbl_v = QLabel(tr(self.cfg, "view")); top.addWidget(self.lbl_v); top.addWidget(self.mode_box); b_ws = QPushButton("Okna / Układ"); b_ws.clicked.connect(lambda: self.ws.open_configurator()); top.addWidget(b_ws); b_rl = QPushButton("↻ Moduły"); b_rl.clicked.connect(lambda: (self.prof.clearHttpCache() if hasattr(self,"prof") else None, self.on_project_changed(self.project_box.currentText()))); top.addWidget(b_rl)
+        self.lbl_v = QLabel(tr(self.cfg, "view")); top.addWidget(self.lbl_v); top.addWidget(self.mode_box); b_ws = QPushButton("Okna / Układ"); b_ws.clicked.connect(lambda: self.ws.open_configurator()); top.addWidget(b_ws); b_rl = QPushButton("↻ Moduły"); b_rl.clicked.connect(lambda: (self.prof.clearHttpCache() if hasattr(self,"prof") else None, self.hot_reload_all())); top.addWidget(b_rl)
         ray.addLayout(top)
 
         emu_bar = QHBoxLayout(); self.emu_label = QLabel(); emu_bar.addWidget(self.emu_label, 1)
@@ -105,6 +105,7 @@ class AuraStudioIDE(QMainWindow):
         self.settings_pane = SettingsPane(self.cfg, self.overlay, self._refresh_stream_overlay, self)
         self.stream_pane = StreamAndPromptPane(lambda: self.current_pdir or self.ide_dir, self.chat_pane.paste_text_into_chat, self.overlay, self.ms_ribbon.reload, self)
         self.ms_ribbon.on_sync = self.stream_pane._load_milestones
+        self.ms_ribbon.paste_chat = getattr(self, "paste_to_chat", None)
         self.tabs.addTab(self.stream_pane, "Prompty")
         self.tabs.addTab(self.settings_pane, "Config")
         self.ws = DockWorkspaceManager(self.dhost, self.cfg)
@@ -134,7 +135,7 @@ class AuraStudioIDE(QMainWindow):
         self.current_diffs = []
         self.apply_layout_mode(self.mode_box.currentText())
         if self.project_box.count() > 0:
-            self.on_project_changed(self.project_box.currentText())
+            self.hot_reload_all()
 
     def _spawn_tracked(self, cmd, cwd, shell=False):
         self.bg_processes = [p for p in self.bg_processes if p.poll() is None]
@@ -156,7 +157,7 @@ class AuraStudioIDE(QMainWindow):
             QMessageBox.information(self, "AI Bridge", msg)
             self.apply_layout_mode(self.mode_box.currentText())
             if self.project_box.count() > 0:
-                self.on_project_changed(self.project_box.currentText())
+                self.hot_reload_all()
         else:
             QMessageBox.warning(self, "AI Bridge - Błąd", msg)
 
@@ -181,6 +182,13 @@ class AuraStudioIDE(QMainWindow):
                             if jd.get("name") == name and jd.get("tabs"): return jd["tabs"]
                     except Exception: pass
         return None
+
+    def hot_reload_all(self):
+        import importlib, sys
+        for m in ["modules.emu_audit","modules.emu_matrix","modules.emu_telemetry","core.wiki_engine","core.milestones"]:
+            if m in sys.modules: importlib.reload(sys.modules[m])
+        if hasattr(self, "emu_matrix"): self.emu_matrix.refresh_pkg_list(); self.emu_matrix.run_arch_audit()
+        self.on_project_changed(self.project_box.currentText())
 
     def on_project_changed(self, name):
         if not name or name not in self.registry.projects:
@@ -220,7 +228,10 @@ class AuraStudioIDE(QMainWindow):
             return
         count = sum(1 for d in self.current_diffs if self.tracker.push_to_engine(d["game_file"], d["engine_file"])[0])
         QMessageBox.information(self, "Radar Silnika", f"Zsynchronizowano: {count} plików silnika!")
-        self.on_project_changed(self.project_box.currentText())
+        try:
+            self.on_project_changed(self.project_box.currentText())
+        except Exception as e:
+            print("[WARN] Init:", e)
 
     def launch_workbench(self):
         if self.current_pdir:

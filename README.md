@@ -1,3 +1,5 @@
+> **Dokumentacja techniczna Wiki:** [docs/wiki/Home.md](docs/wiki/Home.md) | [Architektura](docs/wiki/Architecture.md) | [Moduły](docs/wiki/Modules.md) | [API Reference](docs/wiki/API-Reference.md)
+
 **Polski** | [English](README_EN.md)
 
 # AuraStudio-IDE

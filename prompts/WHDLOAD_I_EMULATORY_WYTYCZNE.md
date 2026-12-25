@@ -1,13 +1,6 @@
-## 1. Oficjalny Standard WHDLoad (`whdload.i`)
-* **Kompilacja `.slave`:** `vasmm68k_mot -m68020 -Fhunkexe -kick1hunks -no-opt -nosym -I. whdload_slave.s -o Nazwa.slave` (pojedynczy hunk bez relokacji `$03EC`).
-* **Nagłówek `SLAVE_HEADER` (`whdload.i` v17):**
-  * `ws_Version = 17` (wymaga `RPTR ws_config` na końcu przed stringami).
-  * `ws_Flags = WHDLF_NoError|WHDLF_EmulTrap|WHDLF_ReqAGA|WHDLF_ClearMem`.
-  * `ws_BaseMemSize = $00200000` (2 MB Chip RAM), `ws_ExpMem <= $00600000`–`$00780000` (Z2 Fast RAM).
-* **Relokacja `resload_Relocate` (`whdload.i`):**
-  * Relokacja w miejscu (`source=destination`) z `WHDLTAG_CHIPPTR` wymaga braku dużych sekcji `HUNK_BSS` (`$03EB > 256 KB`) w pliku `HUNK_EXE` — duże bufory deklaruj jako `data_p` (`$03EA`).
-  * Po relokacji bez `WHDLTAG_LOADSEG` kod pierwszego hunku zaczyna się za tablicą rozmiarów nagłówka (`20 + N*4 + 8`).
-
-## 2. Amiberry & THEA1200 v1.0.5
-* **Sprzęt:** CPU `68020`, `JIT: OFF`, Chip RAM `2 MB`, Fast RAM `8 MB`.
-* **Paczki:** `.lha` (WHDLoad, bez `S/startup-sequence`, dwie ikony `.info`) oraz `*_FSUAE.zip` (AmigaDOS, z `S/startup-sequence`).
+# STANDARD SPRZETOWY THEA1200 & AGA 640x480p (.HDF)
+- Build EXE: `vasmm68k_mot -m68020 -Fhunk` + `vlink -bamigahunk -mall -s` (Hunk 0 Fast RAM + Hunk 1 MEMF_CHIP dla audio DMA Pauli).
+- Dystrybucja `.hdf`: bootowalna partycja FFS (`DOS\1`, `stack 65536` w `S/startup-sequence`), budowana przez `python3 tools/build_fs2.py --profile thea1200 --lang all`.
+- AGA 640x480 Non-Interlace: `BEAMCON0=$0B88`, `BPLCON0=$8211`, `FMODE=$0003`, `HTOTAL=$0071`, `VTOTAL=$020C`, `DDFSTRT=$0018`, `DDFSTOP=$0060`, `DIWSTRT=$1A41`, `DIWSTOP=$FA91`, `DIWHIGH=$0100`.
+- Optymalizacje M68020: 32-bit C2P Kalms (`8x move.l` / 32px), pre-shifted UV+Z (`V*128` na scanline), Paula 28 150 Hz (`AUDxPER=126`, podwojne buforowanie DMA).
+- THEA1200 v1.0.5: CPU `68020`, `JIT: OFF`, Chip `2 MB`, Fast `8 MB` (`$200000-$9FFFFF`, zuzycie <= `7.5 MB`).

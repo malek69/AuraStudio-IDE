@@ -13,7 +13,7 @@ class EmuTelemetry:
         jit = "ON" if (hasattr(em, "chk_jit") and em.chk_jit.isChecked()) else "OFF"
         fast_kb = int(em.ram_box.currentText() or 8192) if hasattr(em, "ram_box") else 8192
         mb = fast_kb // 1024
-        mem = f"{mb} MB Fast (ExpMem <=7.5M)" if mb == 8 else f"{mb} MB Z3 Fast"
+        mem = f"{mb} MB Fast (.HDF)" if mb == 8 else f"{mb} MB Z3 Fast"
         pkg = em.pkg_box.currentText().strip() if (hasattr(em, "pkg_box") and em.pkg_box.currentText()) else "BRAK PACZKI"
 
         proc_html = "<span style='color:#64748b;'>IDLE</span>"
@@ -35,12 +35,18 @@ class EmuTelemetry:
         lines = raw.splitlines()[-80:]
 
         res_m = next((l for l in reversed(lines) if "RES ->" in l), "")
-        res_str = "HighRes 640px" if "RES -> 1" in res_m else ("LoRes 320px" if "RES -> 0" in res_m else "Auto")
+        beam_m = next((re.search(r"BEAMCON0\s*=\s*([0-9a-fA-F]+)", l) for l in reversed(lines) if "BEAMCON0" in l), None)
+        beam_v = beam_m.group(1).upper() if beam_m else ""
+        if beam_v == "0B88":
+            res_str, lace, freq_str = "AGA 640x480p (32-bit C2P)", "NON-LACE", "60.00Hz / 31.44kHz"
+        else:
+            res_str = "HighRes 640px" if "RES -> 1" in res_m else ("LoRes 320px" if "RES -> 0" in res_m else "Auto")
         pal_m = next((l for l in reversed(lines) if "PAL mode" in l), "")
-        lace = "LACE 480i" if "lace" in pal_m.lower() else "NON-LACE"
-        vhz = re.search(r"V=([0-9.]+Hz)", pal_m)
-        hhz = re.search(r"H=([0-9.]+Hz)", pal_m)
-        freq_str = f"{vhz.group(1)} / {hhz.group(1)}" if (vhz and hhz) else "50.00Hz / 15.6kHz"
+        if beam_v != "0B88":
+            lace = "LACE 480i" if "lace" in pal_m.lower() else "NON-LACE"
+            vhz = re.search(r"V=([0-9.]+Hz)", pal_m)
+            hhz = re.search(r"H=([0-9.]+Hz)", pal_m)
+            freq_str = f"{vhz.group(1)} / {hhz.group(1)}" if (vhz and hhz) else "50.00Hz / 15.6kHz"
         cop_m = next((re.search(r"COP=([0-9a-fA-F]+)", l) for l in reversed(lines) if "COP=" in l), None)
         cop_str = f"${cop_m.group(1).upper()}" if cop_m else "$00020000"
         beam_m = next((re.search(r"BEAMCON0\s*=\s*([0-9a-fA-F]+)", l) for l in reversed(lines) if "BEAMCON0" in l), None)
@@ -48,7 +54,8 @@ class EmuTelemetry:
 
         pc_m = next((re.search(r"PC=([0-9a-fA-F]+)", l) for l in reversed(lines) if "PC=" in l), None)
         pc_val = pc_m.group(1).upper() if pc_m else "00000000"
-        region = "EXPMEM FAST" if pc_val.startswith("4") else ("KICK ROM" if pc_val.startswith("F") else ("CHIP RAM" if pc_val != "00000000" else "---"))
+        pc_i = int(pc_val, 16) if re.fullmatch(r"[0-9A-F]+", pc_val) else 0
+        region = "FAST RAM" if (0x200000 <= pc_i <= 0x9FFFFF or pc_i >= 0x40000000) else ("KICK ROM" if pc_i >= 0xF80000 else ("CHIP RAM" if pc_i > 0 else "---"))
 
         aud_cells = []
         for ch in range(4):

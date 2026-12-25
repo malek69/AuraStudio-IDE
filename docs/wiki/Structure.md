@@ -1,8 +1,8 @@
-**Wiki:** [Strona Główna](Home.md) | [Struktura](Structure.md) | [Indeks API](API-Reference.md)
+**Nawigacja:** [Strona Główna](Home.md) | [Moduły](Modules.md) | [Stałe & Rejestry](Constants.md) | [Struktura](Structure.md) | [Indeks API](API-Reference.md) | [Architektura](Architecture.md) | [Dystrybucja .HDF](Distribution-HDF.md)
 
 ---
 
-# Struktura projektu
+# Struktura plików (62)
 
 - `...`
 - `.gitignore`
@@ -15,23 +15,29 @@
 - `core/ai_bridge.py`
 - `core/app.py`
 - `core/config.py`
+- `core/dock_workspace.py`
 - `core/i18n.py`
 - `core/milestones.py`
 - `core/patcher.py`
 - `core/theme.qss`
 - `core/web_bridge.py`
 - `core/wiki_engine.py`
-- `docs/AMIGA_THEA1200_GURU_BOOK.md`
-- `docs/THEA1200_WYTYCZNE.md`
 - `docs/WHDLOAD_I_EMULATORY_WYTYCZNE.md`
 - `docs/screenshots/Zrzut ekranu_20261218_145858.png`
 - `docs/screenshots/ide_preview.png`
+- `docs/wiki/API-Reference.md`
+- `docs/wiki/Constants.md`
+- `docs/wiki/Home.md`
+- `docs/wiki/Modules.md`
+- `docs/wiki/Structure.md`
 - `install_cachyos.sh`
 - `modules/audio_player.py`
 - `modules/demo_director.py`
 - `modules/demo_director_ui.py`
 - `modules/drift_ui.py`
+- `modules/emu_audit.py`
 - `modules/emu_matrix.py`
+- `modules/emu_profiles.py`
 - `modules/emu_telemetry.py`
 - `modules/github_docs.py`
 - `modules/mesh_loader.py`
@@ -49,48 +55,11 @@
 - `profiles/aurastudio.json`
 - `prompts/00_GLOWNE_WYTYCZNE.md`
 - `prompts/A1200_Vector_Engine.md`
-- `prompts/AMIGA_THEA1200_GURU_BOOK.md`
 - `prompts/Astral_Frontier_Solaris.md`
 - `prompts/Aura3D_AGA_Engine.md`
 - `prompts/AuraStudio_IDE.md`
-- `prompts/THEA1200_WYTYCZNE.md`
 - `prompts/WHDLOAD_I_EMULATORY_WYTYCZNE.md`
 - `start.sh`
-- `thea1200_usb_base/THEA1200/Kickstarts/kick33180.A500`
-- `thea1200_usb_base/THEA1200/Kickstarts/kick33180.A500.RTB`
-- `thea1200_usb_base/THEA1200/Kickstarts/kick33192.A500.RTB`
-- `thea1200_usb_base/THEA1200/Kickstarts/kick34005.A500`
-- `thea1200_usb_base/THEA1200/Kickstarts/kick34005.A500.RTB`
-- `thea1200_usb_base/THEA1200/Kickstarts/kick37175.A500`
-- `thea1200_usb_base/THEA1200/Kickstarts/kick37350.A600`
-- `thea1200_usb_base/THEA1200/Kickstarts/kick39106.A1200`
-- `thea1200_usb_base/THEA1200/Kickstarts/kick40060.CD32`
-- `thea1200_usb_base/THEA1200/Kickstarts/kick40060.CD32_EXT`
-- `thea1200_usb_base/THEA1200/Kickstarts/kick40063.A600`
-- `thea1200_usb_base/THEA1200/Kickstarts/kick40063.A600.RTB`
-- `thea1200_usb_base/THEA1200/Kickstarts/kick40068.A1200`
-- `thea1200_usb_base/THEA1200/Kickstarts/kick40068.A1200.RTB`
-- `thea1200_usb_base/THEA1200/Kickstarts/kick40068.A4000`
-- `thea1200_usb_base/THEA1200/Kickstarts/kick40068.A4000.RTB`
-- `thea1200_usb_base/THEA1200/version.txt`
-- `thea1200_usb_base/THEA1200/whdboot/AmiQuit`
-- `thea1200_usb_base/THEA1200/whdboot/WHDLoad`
-- `thea1200_usb_base/THEA1200/whdboot/boot-data.zip`
-- `thea1200_usb_base/THEA1200/whdboot/game-data/whdload_db.xml`
-- `thea1200_usb_base/THEA1200/whdboot/game-data/whdload_db_append.xml`
-- `thea1200_usb_base/THEA1200/whdboot/keymaps/usa1`
-- `thea1200_usb_base/THEA1200/whdboot/save-data/Autoboots/AstralFrontier_OpenSpace_AGA.auto-startup`
-- `thea1200_usb_base/THEA1200/whdboot/save-data/Autoboots/BadappleA1200_AGA.auto-startup`
-- `thea1200_usb_base/THEA1200/whdboot/save-data/Autoboots/Fluke2_AGA_THEA1200.auto-startup`
-- `thea1200_usb_base/THEA1200/whdboot/save-data/Autoboots/FlukeA1200_AGA_THEA1200.auto-startup`
-- `thea1200_usb_base/THEA1200/whdboot/save-data/Autoboots/Intrinsicgravity.auto-startup`
-- `thea1200_usb_base/THEA1200/whdboot/save-data/Autoboots/MedianA1200_AGA.auto-startup`
-- `thea1200_usb_base/THEA1200/whdboot/save-data/Kickstarts/kick33180.A500.RTB`
-- `thea1200_usb_base/THEA1200/whdboot/save-data/Kickstarts/kick33192.A500.RTB`
-- `thea1200_usb_base/THEA1200/whdboot/save-data/Kickstarts/kick34005.A500.RTB`
-- `thea1200_usb_base/THEA1200/whdboot/save-data/Kickstarts/kick40063.A600.RTB`
-- `thea1200_usb_base/THEA1200/whdboot/save-data/Kickstarts/kick40068.A1200.RTB`
-- `thea1200_usb_base/THEA1200/whdboot/save-data/Kickstarts/kick40068.A4000.RTB`
 - `tools/build_thea1200_usb.py`
 - `tools/engine_sync.py`
 - `tools/engine_tracker.py`

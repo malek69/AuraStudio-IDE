@@ -1,3 +1,8 @@
+## v2.0.4 — 2026-12-26 (THEA1200 Bare-Metal Ecosystem Sync & Wiki)
+
+* **`Astral Frontier v2.0.4` & `Aura3D v2.0.4` Integration:** updated `core/app.py`, `core/config.py`, `core/wiki_engine.py`, verified RDB `.hdf` images (`STATUS: OK - 100% ZGODNE Z THEA1200!`), `THEA1200` / `Turbo 68040 JIT` profiles, and `EngineSync`.
+* **Docs & Wiki:** added `docs/wiki/Home.md` links to `README.md` and `README_EN.md` across all ecosystem repositories.
+
 # Changelog
 
 ## v0.7 (2026-12-23)

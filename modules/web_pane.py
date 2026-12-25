@@ -1,5 +1,5 @@
 import os, json, base64
-from PySide6.QtCore import QUrl
+from PySide6.QtCore import QUrl, QTimer
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLineEdit, QPushButton, QApplication
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWebEngineCore import QWebEngineProfile, QWebEnginePage, QWebEngineSettings
@@ -15,7 +15,7 @@ class CustomChatPane(QWidget):
         self.url_edit.returnPressed.connect(lambda: self.web.setUrl(QUrl(self.url_edit.text().strip())))
         btns = [("↻", "Odśwież czat", lambda: self.web.reload()),
                 ("⌂", "Nowy czat (Start)", self.start_new_chat),
-                ("↩", "Ostatni zapisany czat", self.resume_last_chat), ("⚡", "Przyspiesz czat (ukryj stare wiadomości)", lambda: self.page.runJavaScript("document.querySelectorAll('user-query, model-response, .conversation-container').forEach((e,i,a)=>{if(i<a.length-6)e.remove()})"))]
+                ("↩", "Ostatni zapisany czat", self.resume_last_chat), ("⚡", "Przyspiesz czat (ukryj stare wiadomości)", lambda: self.page.runJavaScript("document.querySelectorAll('user-query, model-response, .conversation-container').forEach((e,i,a)=>{if(i<a.length-6)e.style.display=\x27none\x27})"))]
         bar.addWidget(self.url_edit, 1)
         for lbl, tip, fn in btns:
             b = QPushButton(lbl); b.setToolTip(tip); b.setFixedWidth(36); b.setStyleSheet("padding:2px 4px;font-size:14px;font-weight:bold;"); b.clicked.connect(fn); bar.addWidget(b)
@@ -37,6 +37,7 @@ class CustomChatPane(QWidget):
         self.web.loadFinished.connect(self._inject_perf_and_copy)
         self.web.setUrl(QUrl(self.url_edit.text()))
         lay.addWidget(self.web, 1)
+        
 
     def _on_title_copy(self, t):
         if t and t.startswith("AURA_COPY_B64:"):
@@ -123,3 +124,7 @@ class CustomChatPane(QWidget):
 
     def _save_home_url(self):
         data = self._read_cfg(); data["url"] = self.url_edit.text().strip(); self._write_cfg(data)
+
+    def _auto_trim(self):
+        self.prof.clearHttpCache()
+        self.page.runJavaScript("document.querySelectorAll('user-query, model-response, .conversation-container').forEach((e,i,a)=>{if(i<a.length-8)e.style.display=\x27none\x27})")

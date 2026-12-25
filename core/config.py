@@ -12,6 +12,8 @@ class StudioConfig:
         if os.path.isfile(meta_fp):
             try: return json.load(open(meta_fp, encoding="utf-8"))
             except Exception: pass
+        if os.path.isfile(os.path.join(pdir, "tools", "build_fs2.py")):
+            return {"build_cmd": "python3 tools/build_fs2.py --profile thea1200 --lang all && python3 tools/gen_wiki.py"}
         return {}
 
     def load(self):
