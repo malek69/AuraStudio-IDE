@@ -198,17 +198,21 @@ class EmuMatrixPane(QWidget):
                 ]
                 ks_f = next((p for p in ks_cands if os.path.isfile(p)), "")
                 uae_p = os.path.expanduser("~/.aura_hdf.uae")
+                fast_mb = int(fast) // 1024
+                z2_mb = min(fast_mb, 8)
+                z3_mb = max(0, fast_mb - 8) if fast_mb > 8 else 0
                 with open(uae_p, "w", encoding="utf-8") as uf:
                     uf.write(
                         f"use_gui=no\n"
                         f"chipset=aga\n"
                         f"chipmem_size=4\n"
-                        f"fastmem_size={int(fast)//1024}\n"
-                        f"z3mem_size=0\n"
+                        f"fastmem_size={z2_mb}\n"
+                        f"z3mem_size={z3_mb}\n"
                         f"cpu_24bit_addressing=false\n"
                         f"cpu_model={cpu}\n"
                         f"cpu_speed=max\n"
                         f"immediate_blits=true\n"
+                        f"fast_copper=true\n"
                         f"ntsc=false\n"
                         f"gfx_lace=false\n"
                         f"gfx_linemode=double\n"
@@ -222,9 +226,13 @@ class EmuMatrixPane(QWidget):
                     if cpu in ("68040", "68060"):
                         uf.write("fpu_model=68040\n")
                     if self.chk_jit.isChecked():
-                        uf.write("cachesize=8192\ncompfpu=true\n")
+                        uf.write("cachesize=8192\ncomp_trustbyte=indirect\ncompfpu=true\n")
                     if ks_f:
                         uf.write(f"kickstart_rom_file={ks_f}\n")
+                    uf.write(
+                        f"hardfile2=rw,DH0:{art},0,0,0,512,0,,uae0\n"
+                        f"uaehf0=hdf,rw,DH0:{art},0,0,0,512,0,,uae0\n"
+                    )
                 self.run_cmd(f"{c} --config {uae_p} {clean_ex} {gs} --log 2>&1 | grep --line-buffered -E 'BEAMCON0|COP=|RES ->|PAL mode|AUD0|WHD|Abort|Exception|Error|TRAP|Guru|Illegal|relocate|Kickstart|Boot|PC='".strip())
             else:
                 self.run_cmd(f"{c} --autoload {q} -s chipset=aga -s chipmem_size=4 -s fastmem_size={int(fast)//1024} -s z3mem_size=0 -s cpu_24bit_addressing=false -s cpu_model={cpu} {fpu_s} {jit_s} {clean_ex} {gs} --log 2>&1 | grep --line-buffered -E 'BEAMCON0|COP=|RES ->|PAL mode|AUD0|WHD|Abort|Exception|Error|TRAP|Guru|Illegal|relocate|Kickstart|Boot|PC='".strip())

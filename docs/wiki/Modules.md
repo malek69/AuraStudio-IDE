@@ -20,8 +20,8 @@
 | [modules/demo_director_ui.py](code://modules/demo_director_ui.py:1) | 92 | Moduł źródłowy projektu |
 | [modules/drift_ui.py](code://modules/drift_ui.py:1) | 36 | Moduł źródłowy projektu |
 | [modules/emu_audit.py](code://modules/emu_audit.py:1) | 96 | Moduł źródłowy projektu |
-| [modules/emu_matrix.py](code://modules/emu_matrix.py:1) | 253 | Moduł źródłowy projektu |
-| [modules/emu_profiles.py](code://modules/emu_profiles.py:1) | 9 | Moduł źródłowy projektu |
+| [modules/emu_matrix.py](code://modules/emu_matrix.py:1) | 261 | Moduł źródłowy projektu |
+| [modules/emu_profiles.py](code://modules/emu_profiles.py:1) | 14 | Moduł źródłowy projektu |
 | [modules/emu_telemetry.py](code://modules/emu_telemetry.py:1) | 83 | Moduł źródłowy projektu |
 | [modules/github_docs.py](code://modules/github_docs.py:1) | 248 | Moduł źródłowy projektu |
 | [modules/mesh_loader.py](code://modules/mesh_loader.py:1) | 41 | Moduł źródłowy projektu |
